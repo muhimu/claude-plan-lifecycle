@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 #
 # check-plan-refs — list the lines a branch adds that cite a plan or the PR
-# sequence ("see PR 1 plan", "new in Phase 3", "wired in a follow-up").
+# sequence ("see PR 1 plan", "new in Phase 3", "wired in a follow-up"). plan-refs: ok
 #
 # Diffs the working tree against BASE (committed and uncommitted changes to
 # tracked files; untracked files are not seen) and matches every added line,
 # outside Markdown files and PLANS_DIR, against the plan-reference pattern in
-# references/diff-hygiene.md. Prints each hit as file:line: text.
+# references/diff-hygiene.md. Prints each hit as file:line: text. Skips a line
+# that carries "plan-refs: ok", and a line whose text the diff also removes
+# (a moved or re-indented line). Paths are from the repo top, wherever it runs.
 #
 # Usage:
 #   check-plan-refs BASE [PLANS_DIR]
@@ -27,34 +29,51 @@ pattern="$(awk '/^## Plan-reference pattern/ { s = 1 } s && /^```/ { if (f) exit
 
 git rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "not a commit: $base"
 
-excludes=(":(exclude,glob)**/*.md")
+excludes=(":(top,exclude,glob,icase)**/*.md" ":(top,exclude,glob,icase)**/*.mdx" ":(top,exclude,glob,icase)**/*.markdown")
 # A plans dir outside the repo (a symlinked local/) is never in the diff.
 if [ -n "$plans" ] && [ -d "$plans" ]; then
   top="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
   abs="$(cd "$plans" && pwd -P)"
   case "$abs/" in
-    "$top"/*/) excludes+=(":(exclude)${abs#"$top"/}") ;;
+    "$top"/*/) excludes+=(":(top,exclude)${abs#"$top"/}") ;;
   esac
 fi
 
 # Count each hunk's lines from its header, so a content line that starts
-# with "+++" is never read as a file header.
-git -c core.quotepath=off diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$base" -- . "${excludes[@]}" |
+# with "+++" is never read as a file header. Hits are printed at the end,
+# once every removed line is known.
+git -c core.quotepath=off diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$base" -- ':/' "${excludes[@]}" |
   awk -v pat="$pattern" '
+    function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     left > 0 {
       c = substr($0, 1, 1)
+      text = substr($0, 2)
       if (c == "+") {
-        text = substr($0, 2)
-        if (text ~ pat) { print file ":" n ": " text; hit = 1 }
+        if (text ~ pat && !index(text, "plan-refs: ok")) {
+          hits[++h] = file ":" n ": " text; key[h] = trim(text)
+        }
         n++; left--
-      } else if (c == "-") left--
+      } else if (c == "-") { removed[trim(text)] = 1; left-- }
       next
     }
-    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^diff --git / { file = ""; next }
+    /^\+\+\+ / {
+      f = substr($0, 5)
+      sub(/\t$/, "", f)
+      if (f ~ /^"/) {
+        f = substr(f, 2, length(f) - 2)
+        gsub(/\\"/, "\"", f); gsub(/\\\\/, "\\\\", f)
+      }
+      file = substr(f, 3)
+      next
+    }
     /^@@ / {
       split(substr($2, 2), o, ","); split(substr($3, 2), a, ",")
       n = a[1]
       left = (o[2] == "" ? 1 : o[2]) + (a[2] == "" ? 1 : a[2])
       next
     }
-    END { exit hit }'
+    END {
+      for (i = 1; i <= h; i++) if (!(key[i] in removed)) { print hits[i]; hit = 1 }
+      exit hit
+    }'

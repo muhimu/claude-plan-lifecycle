@@ -28,11 +28,19 @@ ADRs or PR bodies.
 Rule 1, as a POSIX extended regular expression (`grep -E`, case-sensitive).
 `bin/check-plan-refs` reads the first line of the block below; keep the
 pattern on that one line. It matches `PR 2`, `Phase 3`, `Slice 2`,
-`Task 1.2`, `plan §`, `next PR` and its kin, and `in a follow-up` at the end
-of a sentence. It misses `#123`, `query plan`, `this slice`,
-`in a follow-up request`, and `this PR`, which CI workflows use for the PR
-being built.
+`Task 1.2`, `plan §`, `next PR`, `later PRs` and their kin, and
+`in a follow-up` at the end of a sentence. It misses `#123`, `PR #123` (a
+real PR, cited like an issue), `PR3`, lowercase `phase 2`, `query plan`,
+`this slice`, `in a follow-up request`, and `this PR`, which CI workflows
+use for the PR being built.
+
+The check skips Markdown files (`.md`, `.mdx`, `.markdown`, any case) and
+the plans dir; other docs, such as `.rst` or `.adoc` ADRs, are checked. It
+skips a line whose text the diff also removes, since a moved or re-indented
+line is not new. A line that matches but is not a plan reference (a test
+fixture, a string literal, vendored code) passes when it carries
+`plan-refs: ok`, usually in a trailing comment.
 
 ```text
-(^|[^[:alnum:]_])((PR|Phase|Slice|Task) [0-9]|[Pp]lan §|(next|previous|later|earlier|follow-up|future) PR([^[:alnum:]]|$)|in a (follow-up|later|future) (PR|change|slice)|in a follow-up *([^[:alnum:] _-]|$))
+(^|[^[:alnum:]_])((PR|Phase|Slice|Task) [0-9]|[Pp]lan §|(next|previous|later|earlier|follow[- ]up|future|subsequent|upcoming|separate) PRs?([^[:alnum:]]|$)|in a (follow-up|later|future) (PR|change|slice)|in a follow-up *([^[:alnum:] _-]|$))
 ```
