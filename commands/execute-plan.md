@@ -1,6 +1,6 @@
 ---
 description: "Execute a plan from the plans dir in this worktree — implement, verify, open a draft PR (a stacked chain for '## PR N:' slices) and stamp the plan."
-argument-hint: "[plan-path — optional, auto-detected from branch name]"
+argument-hint: "[--simplify] [plan-path — optional, auto-detected from branch name]"
 ---
 
 # Execute Plan
@@ -60,7 +60,7 @@ PLANS_DIR="$(realpath "$PLANS_DIR" 2>/dev/null)"
 
 Always operate on `$PLANS_DIR` (the realpath), never the raw configured path.
 
-If `$ARGUMENTS` is non-empty, treat the first token as the plan path (absolute or relative to cwd). Require it to end in `.md` and exist. Resolve to absolute via `realpath` and skip to Step 3. (No suffix check — the user passed it explicitly, trust them.)
+First remove a `--simplify` token from `$ARGUMENTS`, wherever it stands, and set `SIMPLIFY` when there was one (Step 3a reads it). Then, if what is left is non-empty, treat its first token as the plan path (absolute or relative to cwd). Require it to end in `.md` and exist. Resolve to absolute via `realpath` and skip to Step 3. (No suffix check — the user passed it explicitly, trust them.)
 
 Otherwise auto-detect from the current branch:
 
@@ -138,6 +138,8 @@ Print one line naming the choice. Then **invoke the chosen skill** via the `Skil
 >
 > Your human partner has decided how minors go: a Minor finding on code this branch changes, from a task review or the final review, enters the final review's fix pass with the Critical and Important ones, verified as your skill verifies those fixes (wording, docs and behaviour-preserving cleanups need only the green suite). Ledger it as `Final: minor (deferred)` only when it cannot be fixed here: the work is in another repo, the plan defers it, the code is not changed by this branch, or its fix did not go green. Fix minors last in the pass, one commit each, and revert a minor's commit that does not go green. Observations stay for your partner to read unless your skill confirms one as a real gap.
 >
+> Diff hygiene: read `${CLAUDE_PLUGIN_ROOT}/references/diff-hygiene.md` at setup and give its path to every implementer and reviewer you dispatch. A violation of its rules on code this branch changes is a Minor finding and goes through the fix pass above. For a new symbol with no production caller, the fix is to name its user when the plan or its issue identifies one: an issue number in its doc comment, or nothing in the code when the user is a later `## PR` slice of this plan (`/execute-plan` names it in that slice's PR body). Remove a symbol only when nobody can name a user for it, and ledger it as `Final: minor (deferred)` when removing it is out of this plan's scope.
+>
 > When you stop to ask your human partner and they decide, ledger the decision as `Task <N>: Ruling: (user) <decision> — <the question it answered> — <cost if wrong>` (keep the literal `Ruling:` so your "Rulings I made" collection picks it up). If they leave the question open, your stop rules still apply: continue only if the run can proceed safely without the answer, and then ledger `Task <N>: observation: open question — <question>`; otherwise stay stopped.
 >
 > ADRs live in the repo's ADR directory (e.g. `docs/adr/`, or wherever its CLAUDE.md says; no ADR directory → skip this paragraph). At setup, list its file titles once; read an ADR only when a ruling's subject matches a title. When a ruling — yours or theirs — changes what an ADR states:
@@ -153,7 +155,50 @@ Both skills end by invoking `finishing-a-development-branch`, which presents mer
 
 Whichever skill runs owns TDD discipline, per-task review checkpoints, and intra-plan verification. Do not duplicate its work — let it run.
 
-When it returns control, proceed to Step 4. If the skill aborts (user cancels, blocking question, etc.), stop with whatever message the skill produced.
+When it returns control, proceed to Step 3a. If the skill aborts (user cancels, blocking question, etc.), stop with whatever message the skill produced.
+
+## Step 3a — Simplify pass (only with `--simplify`)
+
+Skip this step unless `SIMPLIFY` is set. If the `simplify` skill is not in the available-skills list, say so in one line and skip it.
+
+Run Step 5 first, so the tree is clean and the simplify commit holds only the pass's changes. Resolve `BASE` = `git merge-base "origin/$DEFAULT_BRANCH" HEAD` (a SHA). Invoke `simplify` with the Skill tool and this instruction as its argument (it reviews the branch against its base, edits the working tree and commits nothing):
+
+> Review only the changes `git diff <BASE>` shows. Read `${CLAUDE_PLUGIN_ROOT}/references/diff-hygiene.md` first. Keep every symbol with no production caller whose doc comment names an issue, that an ADR covers, or that `<PLAN_PATH>` gives a user in a later `## PR` slice: it is groundwork. Do not edit Markdown or anything under the plans dir. Make only changes that keep behaviour the same for every input; report the ones you skip and why.
+
+Keep its final message verbatim as `SIMPLIFY_REPORT`. If `git status --porcelain` then lists nothing but `?? local`, set `SIMPLIFY_SHA` to `none` and go on. Otherwise commit what it changed as one commit, never the `local` symlink: `git add -A -- . ':(exclude)local'`, then `git commit -m "refactor(<the PR title's scope>): simplify"` (no scope in the title → `refactor: simplify`), and record its SHA as `SIMPLIFY_SHA`.
+
+**Check the pass.** Launch one `general-purpose` agent with the `Agent` tool (no `Agent` tool → follow the prompt yourself) with this prompt filled in:
+
+```
+Check whether a cleanup commit keeps behaviour the same. Do not edit files,
+commit or switch branches.
+
+- The commit: `git show <SIMPLIFY_SHA>`. The code before it:
+  `git show <SIMPLIFY_SHA>^:<path>`.
+- The cleanup's own report, which may already name a risk:
+  <SIMPLIFY_REPORT>
+- Groundwork: rule 3 of ${CLAUDE_PLUGIN_ROOT}/references/diff-hygiene.md. The plan:
+  <PLAN_PATH>.
+
+For each hunk of the commit give a verdict:
+- keep: every caller and every input sees the same result, error and side
+  effects as before, and no symbol that rule 3 says has a named user is
+  removed.
+- revert: name the input whose result, error or side effect changes, or the
+  removed symbol and where its user is named (quote it). A change the report
+  itself says behaves differently for some input is revert unless you show
+  it does not.
+
+Return only a JSON array, one object per hunk, in diff order:
+[{"file": "<path>", "hunk": "<its @@ header>", "verdict": "keep|revert", "reason": "<one sentence>"}]
+```
+
+- **Every hunk `keep`** → go on to Step 4.
+- **Any hunk `revert`**, or the agent fails or returns something other than that array → drop the whole pass: `git reset --keep "<SIMPLIFY_SHA>^"` (the commit is this run's and unpushed), and set `SIMPLIFY_SHA` to `dropped`. Add one Follow-ups item per `revert` hunk, group `look`, tagged `Simplify`: `<file>: simplify suggested <what the hunk did>; dropped: <reason>`. If the agent failed, add one item instead: `Simplify pass dropped: its check did not return`.
+
+Either way, add each risk or skipped change `SIMPLIFY_REPORT` raises about the branch's code (not about its own edits) to Follow-ups the same way, group `look`, tagged `Simplify`. In stacked mode these items go to `FOLLOWUPS[N]`.
+
+If verification then goes red with `SIMPLIFY_SHA` a SHA, its stop message adds: "The simplify pass is `<SIMPLIFY_SHA>`; `git revert` it to drop the pass."
 
 ## Step 4 — Verification (mandatory, halt-on-red)
 
@@ -182,6 +227,16 @@ git commit -m "<PR_TITLE>"
 
 Use plain `git commit` — no `--no-verify`. Follow the repo's commit-message conventions.
 
+## Step 5a — Plan-reference check (halt-on-hit)
+
+Plans are reaped on merge, so a code comment that cites one dangles. Check the branch's added lines:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/bin/check-plan-refs" "$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)" "$PLANS_DIR"
+```
+
+It prints `file:line: text` for every added line, outside Markdown and the plans dir, that matches the plan-reference pattern in `references/diff-hygiene.md` (`PR 2`, `Phase 3`, `this PR`, `in a follow-up`; an issue number passes). Exit 0 → continue. Exit 1 → stop, like a red test: "Plan references in added code:" followed by the printed lines, then "Reword each to name the issue or what the code relies on. Worktree preserved. Fix and re-run when ready." Do not fix forward. Exit 2 → stop with its message.
+
 ## Step 6 — Push and open draft PR
 
 1. **Push:**
@@ -201,7 +256,9 @@ Use plain `git commit` — no `--no-verify`. Follow the repo's commit-message co
    ## Summary
 
    <2–4 sentences describing what the change does and why, written from the
-   actual diff — public-facing, no plans-dir or personal-config references>
+   actual diff — public-facing, no plans-dir or personal-config references.
+   For each symbol the diff adds with no production caller, name the issue
+   or ADR that will use it, as the plan says>
 
    ## Rulings
 
@@ -309,6 +366,7 @@ Plan executed: <basename of PLAN_PATH>
 PR: <PR URL> (#<PR_NUM>, draft)
 $TEST_CMD: passed
 $LINT_CMD: passed
+Simplify: <SIMPLIFY_SHA>                # only with --simplify; a SHA, "none" (no changes) or "dropped" (see Follow-ups)
 Plan stamped with PR number.
 Follow-ups: <stub path> (<n> items)   # or "Follow-ups: none"
 ADR impact: ADR-<NNNN> <how>          # one line per ADR_IMPACTS entry; omit when none
@@ -388,7 +446,9 @@ is already done.
    (e.g. `PR <N> · Task 2.1: observation: …`); write your skill's other lines,
    such as the ledger's first line and `Task <N>: complete`, as your skill
    says. A ruling recorded beside a table row also gets a tagged `Ruling:`
-   line of its own. Return the lists with their tags."
+   line of its own. A symbol this slice adds for a later slice to call is
+   groundwork with a named user: keep it, and name no slice in the code.
+   Return the lists with their tags."
    followed by `FINISH_INSTRUCTION`. `<BASE_N>` is `BRANCH[N-1]` for N > 1;
    for N = 1 it is the SHA printed by
    `git merge-base "origin/$DEFAULT_BRANCH" HEAD` — the local
@@ -403,13 +463,18 @@ is already done.
    already in `RULINGS[1..N-1]`, and `FOLLOWUPS[N]` = the kept follow-ups, tags
    removed, minus every entry already in `FOLLOWUPS[1..N-1]`. `ADR_IMPACTS` for the S5 report and stub is the
    `ADR impact` entries of `RULINGS[1..M]`.
+2a. **Simplify** — with `SIMPLIFY`, Step 3a, with `<BASE_N>` as `BASE` and
+   the leftovers commit message from `SLICE_TITLE`.
 3. **Verify** — identical to Step 4 (`$TEST_CMD`, `$LINT_CMD`, halt-on-red),
    capturing `TEST_TAIL[N]` / `LINT_TAIL[N]`. On red, stop: "Slice <N>
    failed <check>. Slices 1..<N-1> are pushed and green; worktree preserved
    on <BRANCH[N]>. Fix and re-run /execute-plan — the resume check will skip
    completed slices."
 4. **Commit leftovers** — identical to Step 5, commit message from
-   `SLICE_TITLE`.
+   `SLICE_TITLE`. Then run Step 5a's check with `<BASE_N>` as the base and
+   act on its exit as Step 5a says, except that exit 1 stops with: "Slice <N> adds plan references:" followed by the printed
+   lines, then "Slices 1..<N-1> are pushed; worktree preserved on
+   <BRANCH[N]>. Fix and re-run /execute-plan."
 5. **Push and open draft PR.** When any slice declares `CLOSES`, those
    declarations are the whole `Closes` set: slice N's body opens with one
    `Closes <ref>` per entry of `CLOSES[N]`, joined by `, ` (`Closes #12,
@@ -429,7 +494,9 @@ is already done.
    <2–4 sentences describing what THIS slice changes and why it is
    independently shippable (e.g. "dark: no caller yet" / "behind flag") —
    written from the slice's actual diff; public-facing, no plans-dir
-   references>
+   references. For each symbol the slice adds with no production caller,
+   name what will use it, as the plan says: the issue, or the later slice
+   by its title (its PR number is not known yet)>
 
    ## Rulings
 
@@ -553,7 +620,7 @@ retargets the next PR to `$DEFAULT_BRANCH`.
 - **Never run on the default branch.** Pre-flight stops this.
 - **Never push to the default branch.** Only pushes the current feature branch via `git push -u`.
 - **No `--force` push, no `--force-with-lease`, no `--no-verify`.** Plain commits, plain pushes; the repo's conventions govern message format.
-- **Halt-on-red.** Tests or lint red means stop. Do not fix forward, do not retry.
+- **Halt-on-red.** Tests or lint red, or a Step 5a plan-reference hit, means stop. Do not fix forward, do not retry.
 - **No GitHub mutations beyond `gh pr create --draft`, `gh pr view`/`gh pr list` (read-only), and — stacked mode only — the S4 `gh stack link` and `gh pr edit` on bodies of PRs this stack created.** No auto-merge, no comment posting, no thread resolution.
 - **Plan file is read for execution but never rewritten except to stamp the PR number** (frontmatter `pr:` field). No content edits. The only new plans-dir file is the Step 7a follow-ups stub.
 - **Stop semantics:** print the indicated message and end the turn. Do not advance to subsequent steps.

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# check-plan-refs — list the lines a branch adds that cite a plan or the PR
+# sequence ("see PR 1 plan", "new in Phase 3", "wired in a follow-up").
+#
+# Diffs the working tree against BASE (committed and uncommitted changes to
+# tracked files; untracked files are not seen) and matches every added line,
+# outside Markdown files and PLANS_DIR, against the plan-reference pattern in
+# references/diff-hygiene.md. Prints each hit as file:line: text.
+#
+# Usage:
+#   check-plan-refs BASE [PLANS_DIR]
+#
+# Exit status: 0 no hit, 1 hits, 2 usage error, bad BASE or no pattern.
+
+set -euo pipefail
+
+die() { echo "check-plan-refs: $*" >&2; exit 2; }
+
+[ $# -ge 1 ] && [ $# -le 2 ] || die "usage: check-plan-refs BASE [PLANS_DIR]"
+base="$1"
+plans="${2:-}"
+
+ref="$(cd "$(dirname "$0")/.." && pwd)/references/diff-hygiene.md"
+pattern="$(awk '/^## Plan-reference pattern/ { s = 1 } s && /^```/ { if (f) exit; f = 1; next } f { print; exit }' "$ref" 2>/dev/null || true)"
+[ -n "$pattern" ] || die "no pattern under '## Plan-reference pattern' in $ref"
+
+git rev-parse --verify --quiet "$base^{commit}" >/dev/null || die "not a commit: $base"
+
+excludes=(":(exclude,glob)**/*.md")
+# A plans dir outside the repo (a symlinked local/) is never in the diff.
+if [ -n "$plans" ] && [ -d "$plans" ]; then
+  top="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+  abs="$(cd "$plans" && pwd -P)"
+  case "$abs/" in
+    "$top"/*/) excludes+=(":(exclude)${abs#"$top"/}") ;;
+  esac
+fi
+
+# Count each hunk's lines from its header, so a content line that starts
+# with "+++" is never read as a file header.
+git -c core.quotepath=off diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$base" -- . "${excludes[@]}" |
+  awk -v pat="$pattern" '
+    left > 0 {
+      c = substr($0, 1, 1)
+      if (c == "+") {
+        text = substr($0, 2)
+        if (text ~ pat) { print file ":" n ": " text; hit = 1 }
+        n++; left--
+      } else if (c == "-") left--
+      next
+    }
+    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^@@ / {
+      split(substr($2, 2), o, ","); split(substr($3, 2), a, ",")
+      n = a[1]
+      left = (o[2] == "" ? 1 : o[2]) + (a[2] == "" ? 1 : a[2])
+      next
+    }
+    END { exit hit }'

@@ -1,6 +1,6 @@
 ---
 description: "Execute an epic's child issues as parallel chains — lay out independent chains for approval, write one plan per chain, and run /execute-plan on each chain as soon as you approve its plan, each in its own worktree."
-argument-hint: <epic issue number> [notes file — decisions that override the issue text]
+argument-hint: "[--simplify] <epic issue number> [notes file — decisions that override the issue text]"
 ---
 
 # Execute Epic
@@ -57,7 +57,9 @@ Run /execute-plan per chain."
 
 ## Step 2 — Read the epic
 
-`$ARGUMENTS`: the first token is the epic (`N`, `#N` or `owner/repo#N`);
+First remove a `--simplify` token from `$ARGUMENTS`, wherever it stands,
+and set `SIMPLIFY` when there was one: every chain then runs
+`/execute-plan --simplify`. In what is left, the first token is the epic (`N`, `#N` or `owner/repo#N`);
 `EPIC_REPO` is its `owner/repo`, else `OWNER_REPO`. When the second token
 is an existing file it is `NOTES`, decisions that override the issue text.
 Any other text is guidance, read like `NOTES`.
@@ -178,7 +180,8 @@ If `WT`, `BRANCH` or `PLAN_PATH` already exists, or either command fails,
 that chain fails with the reason, naming each of the three that exists
 (`worktree <WT> exists`, `branch <BRANCH> exists`, `plan <PLAN_PATH>
 exists`) and, only when `WT` and `PLAN_PATH` both exist, adding "resume
-with /execute-plan <PLAN_PATH> in <WT>". The others continue.
+with /execute-plan <PLAN_PATH> in <WT>" (with `--simplify` before the path
+when `SIMPLIFY` is set). The others continue.
 
 ## Step 5 — Write the plans
 
@@ -233,7 +236,8 @@ Next: /plan-lifecycle:review-stack <stack or PR number> per chain.
 ```
 
 For a stopped or held chain add its resume line: `cd <WT>` then
-`/plan-lifecycle:execute-plan <PLAN_PATH>`; the resume check skips slices
+`/plan-lifecycle:execute-plan <PLAN_PATH>`, with `--simplify` before the
+path when `SIMPLIFY` is set; the resume check skips slices
 already pushed. Where an executor reported contention (a busy port, a git
 `.lock` file, a timeout), say so: re-running that chain alone should pass.
 
@@ -278,6 +282,8 @@ Conventional-Commits title.
 `PR <N> closes: #<n>` line in the plan header, before the first `## PR` heading, as
 plan-frontmatter's PR slicing section describes, so every issue of the chain is
 declared exactly once and the tip slice's line names the frontmatter issue.">
+A slice that adds something with no caller in that slice names, in its
+task, the later slice or the issue (`#<n>`) that will use it.
 A task that needs a skill names it and says to invoke it with the Skill
 tool: the executor's subagents load only the skills a task names. The plan
 covers code in this repository and the chain's own PRs; work an issue asks
@@ -304,7 +310,7 @@ untouched.
 Plan: <PLAN_PATH>
 
 Invoke `plan-lifecycle:execute-plan` with the Skill tool, argument
-<PLAN_PATH>, and follow it to its final report. You are this chain's main
+<"--simplify <PLAN_PATH>" when SIMPLIFY is set, else "<PLAN_PATH>">, and follow it to its final report. You are this chain's main
 session: you create its slice branches as execute-plan says; your own
 subagents create none.
 
