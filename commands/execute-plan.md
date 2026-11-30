@@ -138,6 +138,8 @@ Print one line naming the choice. Then **invoke the chosen skill** via the `Skil
 >
 > Your human partner has decided how minors go: a Minor finding on code this branch changes, from a task review or the final review, enters the final review's fix pass with the Critical and Important ones, verified as your skill verifies those fixes (wording, docs and behaviour-preserving cleanups need only the green suite). Ledger it as `Final: minor (deferred)` only when it cannot be fixed here: the work is in another repo, the plan defers it, the code is not changed by this branch, or its fix did not go green. Fix minors last in the pass, one commit each, and revert a minor's commit that does not go green. Observations stay for your partner to read unless your skill confirms one as a real gap.
 >
+> Diff hygiene: read `${CLAUDE_PLUGIN_ROOT}/references/diff-hygiene.md` at setup and give its path to every implementer and reviewer you dispatch. A violation of its rules on code this branch changes is a Minor finding and goes through the fix pass above. For a new symbol with no production caller, the fix is to name its user when the plan or its issue identifies one: an issue number in its doc comment, or nothing in the code when the user is a later `## PR` slice of this plan (`/execute-plan` names it in that slice's PR body). Remove a symbol only when nobody can name a user for it, and ledger it as `Final: minor (deferred)` when removing it is out of this plan's scope.
+>
 > When you stop to ask your human partner and they decide, ledger the decision as `Task <N>: Ruling: (user) <decision> — <the question it answered> — <cost if wrong>` (keep the literal `Ruling:` so your "Rulings I made" collection picks it up). If they leave the question open, your stop rules still apply: continue only if the run can proceed safely without the answer, and then ledger `Task <N>: observation: open question — <question>`; otherwise stay stopped.
 >
 > ADRs live in the repo's ADR directory (e.g. `docs/adr/`, or wherever its CLAUDE.md says; no ADR directory → skip this paragraph). At setup, list its file titles once; read an ADR only when a ruling's subject matches a title. When a ruling — yours or theirs — changes what an ADR states:
@@ -182,6 +184,16 @@ git commit -m "<PR_TITLE>"
 
 Use plain `git commit` — no `--no-verify`. Follow the repo's commit-message conventions.
 
+## Step 5a — Plan-reference check (halt-on-hit)
+
+Plans are reaped on merge, so a code comment that cites one dangles. Check the branch's added lines:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/bin/check-plan-refs" "$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)" "$PLANS_DIR"
+```
+
+It prints `file:line: text` for every added line, outside Markdown and the plans dir, that matches the plan-reference pattern in `references/diff-hygiene.md` (`PR 2`, `Phase 3`, `in a follow-up`; an issue number passes). Exit 0 → continue. Exit 1 → stop, like a red test: "Plan references in added code:" followed by the printed lines, then "Reword each to name the issue or what the code relies on, or mark a line that is not a plan reference (a fixture, a literal, vendored code) with `plan-refs: ok`. Worktree preserved. Fix and re-run when ready." Do not fix forward. Exit 2 → stop with its message.
+
 ## Step 6 — Push and open draft PR
 
 1. **Push:**
@@ -201,7 +213,9 @@ Use plain `git commit` — no `--no-verify`. Follow the repo's commit-message co
    ## Summary
 
    <2–4 sentences describing what the change does and why, written from the
-   actual diff — public-facing, no plans-dir or personal-config references>
+   actual diff — public-facing, no plans-dir or personal-config references.
+   For each symbol the diff adds with no production caller, name the issue
+   or ADR that will use it, as the plan says>
 
    ## Rulings
 
@@ -388,7 +402,9 @@ is already done.
    (e.g. `PR <N> · Task 2.1: observation: …`); write your skill's other lines,
    such as the ledger's first line and `Task <N>: complete`, as your skill
    says. A ruling recorded beside a table row also gets a tagged `Ruling:`
-   line of its own. Return the lists with their tags."
+   line of its own. A symbol this slice adds for a later slice to call is
+   groundwork with a named user: keep it, and name no slice in the code.
+   Return the lists with their tags."
    followed by `FINISH_INSTRUCTION`. `<BASE_N>` is `BRANCH[N-1]` for N > 1;
    for N = 1 it is the SHA printed by
    `git merge-base "origin/$DEFAULT_BRANCH" HEAD` — the local
@@ -409,7 +425,12 @@ is already done.
    on <BRANCH[N]>. Fix and re-run /execute-plan — the resume check will skip
    completed slices."
 4. **Commit leftovers** — identical to Step 5, commit message from
-   `SLICE_TITLE`.
+   `SLICE_TITLE`. Then run Step 5a's check with `$(git merge-base "<BASE_N>" HEAD)` as the base
+   (a lower slice may have gained commits since this branch was cut) and
+   act on its exit as Step 5a says, except that exit 1 stops with:
+   "Slice <N> adds plan references:" followed by the printed lines, then
+   "Slices 1..<N-1> are pushed; worktree preserved on <BRANCH[N]>. Fix and
+   re-run /execute-plan."
 5. **Push and open draft PR.** When any slice declares `CLOSES`, those
    declarations are the whole `Closes` set: slice N's body opens with one
    `Closes <ref>` per entry of `CLOSES[N]`, joined by `, ` (`Closes #12,
@@ -429,7 +450,9 @@ is already done.
    <2–4 sentences describing what THIS slice changes and why it is
    independently shippable (e.g. "dark: no caller yet" / "behind flag") —
    written from the slice's actual diff; public-facing, no plans-dir
-   references>
+   references. For each symbol the slice adds with no production caller,
+   name what will use it, as the plan says: the issue, or the later slice
+   by its title (its PR number is not known yet)>
 
    ## Rulings
 
@@ -553,7 +576,7 @@ retargets the next PR to `$DEFAULT_BRANCH`.
 - **Never run on the default branch.** Pre-flight stops this.
 - **Never push to the default branch.** Only pushes the current feature branch via `git push -u`.
 - **No `--force` push, no `--force-with-lease`, no `--no-verify`.** Plain commits, plain pushes; the repo's conventions govern message format.
-- **Halt-on-red.** Tests or lint red means stop. Do not fix forward, do not retry.
+- **Halt-on-red.** Tests or lint red, or a Step 5a plan-reference hit, means stop. Do not fix forward, do not retry.
 - **No GitHub mutations beyond `gh pr create --draft`, `gh pr view`/`gh pr list` (read-only), and — stacked mode only — the S4 `gh stack link` and `gh pr edit` on bodies of PRs this stack created.** No auto-merge, no comment posting, no thread resolution.
 - **Plan file is read for execution but never rewritten except to stamp the PR number** (frontmatter `pr:` field). No content edits. The only new plans-dir file is the Step 7a follow-ups stub.
 - **Stop semantics:** print the indicated message and end the turn. Do not advance to subsequent steps.

@@ -119,6 +119,12 @@ activation (behind a flag). Example stack: `feat(api)` dark schema/DAO →
 `feat(service)` handling (API live, runtime-inert) → `feat(integration)`
 wiring → `feat(routing)` activation behind a flag.
 
+**Groundwork names its user.** A slice that adds something with no caller
+in that slice (a dark field, a helper, a package) says in its task which
+later slice or which issue will use it. The executor carries that into the
+PR body, or as an issue number into the symbol's doc comment; code never
+names a slice or PR ordinal (the plugin's `references/diff-hygiene.md`).
+
 **Declaration format.** Group the implementation plan's tasks under slice
 headings:
 

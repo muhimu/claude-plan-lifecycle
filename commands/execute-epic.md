@@ -278,6 +278,8 @@ Conventional-Commits title.
 `PR <N> closes: #<n>` line in the plan header, before the first `## PR` heading, as
 plan-frontmatter's PR slicing section describes, so every issue of the chain is
 declared exactly once and the tip slice's line names the frontmatter issue.">
+A slice that adds something with no caller in that slice names, in its
+task, the later slice or the issue (`#<n>`) that will use it.
 A task that needs a skill names it and says to invoke it with the Skill
 tool: the executor's subagents load only the skills a task names. The plan
 covers code in this repository and the chain's own PRs; work an issue asks
