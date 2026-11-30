@@ -192,7 +192,7 @@ Plans are reaped on merge, so a code comment that cites one dangles. Check the b
 "${CLAUDE_PLUGIN_ROOT}/bin/check-plan-refs" "$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)" "$PLANS_DIR"
 ```
 
-It prints `file:line: text` for every added line, outside Markdown and the plans dir, that matches the plan-reference pattern in `references/diff-hygiene.md` (`PR 2`, `Phase 3`, `in a follow-up`; an issue number passes). Exit 0 → continue. Exit 1 → stop, like a red test: "Plan references in added code:" followed by the printed lines, then "Reword each to name the issue or what the code relies on. Worktree preserved. Fix and re-run when ready." Do not fix forward. Exit 2 → stop with its message.
+It prints `file:line: text` for every added line, outside Markdown and the plans dir, that matches the plan-reference pattern in `references/diff-hygiene.md` (`PR 2`, `Phase 3`, `in a follow-up`; an issue number passes). Exit 0 → continue. Exit 1 → stop, like a red test: "Plan references in added code:" followed by the printed lines, then "Reword each to name the issue or what the code relies on, or mark a line that is not a plan reference (a fixture, a literal, vendored code) with `plan-refs: ok`. Worktree preserved. Fix and re-run when ready." Do not fix forward. Exit 2 → stop with its message.
 
 ## Step 6 — Push and open draft PR
 
@@ -425,7 +425,8 @@ is already done.
    on <BRANCH[N]>. Fix and re-run /execute-plan — the resume check will skip
    completed slices."
 4. **Commit leftovers** — identical to Step 5, commit message from
-   `SLICE_TITLE`. Then run Step 5a's check with `<BASE_N>` as the base and
+   `SLICE_TITLE`. Then run Step 5a's check with `$(git merge-base "<BASE_N>" HEAD)` as the base
+   (a lower slice may have gained commits since this branch was cut) and
    act on its exit as Step 5a says, except that exit 1 stops with:
    "Slice <N> adds plan references:" followed by the printed lines, then
    "Slices 1..<N-1> are pushed; worktree preserved on <BRANCH[N]>. Fix and
