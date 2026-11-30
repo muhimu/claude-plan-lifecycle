@@ -45,6 +45,8 @@ status := pod.Status.Phase
 // two-phase commit: phase 1 prepares
 EOF
 printf '// see PR 1 plan\n' > README.md
+mkdir -p .github/workflows
+printf '# CI has already built and tested this PR.\n' > .github/workflows/ci.yml
 printf '// see PR 1 plan\n' > docs/plans/notes.txt
 git add -A
 git commit -qm change
@@ -60,11 +62,12 @@ check "exit 1 on hits (got $rc)" [ "$rc" -eq 1 ]
 check "PR ordinal, line 2" hit "src/a.go:2: // PR 2's recovery path"
 check "Phase" hit "src/a.go:4: // new in Phase 3"
 check "follow-up at sentence end" hit "src/a.go:5: // wired in a follow-up"
-check "this PR" hit "src/a.go:6: // this PR does not introduce retries"
 check "Task N.M" hit "src/a.go:7: // Task 2.1 adds the cache"
 check "Slice N" hit "src/a.go:8: // Slice 2 wires this"
 check "in a later PR (committed)" hit "src/b.go:1: x := 1 // in a later PR"
 check "plan § (uncommitted)" hit "src/b.go:2: y := 2 // see the plan §Rollout"
+check "this PR passes" none "this PR does not"
+check "workflow this PR passes" none ".github"
 check "issue numbers pass" none "#123"
 check "query plan passes" none "query plan"
 check "Status.Phase passes" none "Status.Phase"
@@ -74,7 +77,7 @@ check "lowercase phase passes" none "two-phase"
 check "Markdown skipped" none "README.md"
 check "plans dir skipped" none "docs/plans"
 check "removed line skipped" none "PR 1 plan §Goals"
-check "eight hits" [ "$(wc -l < "$tmp/out" | tr -d ' ')" -eq 8 ]
+check "seven hits" [ "$(wc -l < "$tmp/out" | tr -d ' ')" -eq 7 ]
 
 # Without the plans dir argument the plans-dir file is checked.
 "$root/bin/check-plan-refs" "$base" > "$tmp/out" 2>&1

@@ -1,6 +1,6 @@
 ---
 description: "Execute a plan from the plans dir in this worktree — implement, verify, open a draft PR (a stacked chain for '## PR N:' slices) and stamp the plan."
-argument-hint: "[--simplify] [plan-path — optional, auto-detected from branch name]"
+argument-hint: "[plan-path — optional, auto-detected from branch name]"
 ---
 
 # Execute Plan
@@ -60,7 +60,7 @@ PLANS_DIR="$(realpath "$PLANS_DIR" 2>/dev/null)"
 
 Always operate on `$PLANS_DIR` (the realpath), never the raw configured path.
 
-First remove a `--simplify` token from `$ARGUMENTS`, wherever it stands, and set `SIMPLIFY` when there was one (Step 3a reads it). Then, if what is left is non-empty, treat its first token as the plan path (absolute or relative to cwd). Require it to end in `.md` and exist. Resolve to absolute via `realpath` and skip to Step 3. (No suffix check — the user passed it explicitly, trust them.)
+If `$ARGUMENTS` is non-empty, treat the first token as the plan path (absolute or relative to cwd). Require it to end in `.md` and exist. Resolve to absolute via `realpath` and skip to Step 3. (No suffix check — the user passed it explicitly, trust them.)
 
 Otherwise auto-detect from the current branch:
 
@@ -155,50 +155,7 @@ Both skills end by invoking `finishing-a-development-branch`, which presents mer
 
 Whichever skill runs owns TDD discipline, per-task review checkpoints, and intra-plan verification. Do not duplicate its work — let it run.
 
-When it returns control, proceed to Step 3a. If the skill aborts (user cancels, blocking question, etc.), stop with whatever message the skill produced.
-
-## Step 3a — Simplify pass (only with `--simplify`)
-
-Skip this step unless `SIMPLIFY` is set. If the `simplify` skill is not in the available-skills list, say so in one line and skip it.
-
-Run Step 5 first, so the tree is clean and the simplify commit holds only the pass's changes. Resolve `BASE` = `git merge-base "origin/$DEFAULT_BRANCH" HEAD` (a SHA). Invoke `simplify` with the Skill tool and this instruction as its argument (it reviews the branch against its base, edits the working tree and commits nothing):
-
-> Review only the changes `git diff <BASE>` shows. Read `${CLAUDE_PLUGIN_ROOT}/references/diff-hygiene.md` first. Keep every symbol with no production caller whose doc comment names an issue, that an ADR covers, or that `<PLAN_PATH>` gives a user in a later `## PR` slice: it is groundwork. Do not edit Markdown or anything under the plans dir. Make only changes that keep behaviour the same for every input; report the ones you skip and why.
-
-Keep its final message verbatim as `SIMPLIFY_REPORT`. If `git status --porcelain` then lists nothing but `?? local`, set `SIMPLIFY_SHA` to `none` and go on. Otherwise commit what it changed as one commit, never the `local` symlink: `git add -A -- . ':(exclude)local'`, then `git commit -m "refactor(<the PR title's scope>): simplify"` (no scope in the title → `refactor: simplify`), and record its SHA as `SIMPLIFY_SHA`.
-
-**Check the pass.** Launch one `general-purpose` agent with the `Agent` tool (no `Agent` tool → follow the prompt yourself) with this prompt filled in:
-
-```
-Check whether a cleanup commit keeps behaviour the same. Do not edit files,
-commit or switch branches.
-
-- The commit: `git show <SIMPLIFY_SHA>`. The code before it:
-  `git show <SIMPLIFY_SHA>^:<path>`.
-- The cleanup's own report, which may already name a risk:
-  <SIMPLIFY_REPORT>
-- Groundwork: rule 3 of ${CLAUDE_PLUGIN_ROOT}/references/diff-hygiene.md. The plan:
-  <PLAN_PATH>.
-
-For each hunk of the commit give a verdict:
-- keep: every caller and every input sees the same result, error and side
-  effects as before, and no symbol that rule 3 says has a named user is
-  removed.
-- revert: name the input whose result, error or side effect changes, or the
-  removed symbol and where its user is named (quote it). A change the report
-  itself says behaves differently for some input is revert unless you show
-  it does not.
-
-Return only a JSON array, one object per hunk, in diff order:
-[{"file": "<path>", "hunk": "<its @@ header>", "verdict": "keep|revert", "reason": "<one sentence>"}]
-```
-
-- **Every hunk `keep`** → go on to Step 4.
-- **Any hunk `revert`**, or the agent fails or returns something other than that array → drop the whole pass: `git reset --keep "<SIMPLIFY_SHA>^"` (the commit is this run's and unpushed), and set `SIMPLIFY_SHA` to `dropped`. Add one Follow-ups item per `revert` hunk, group `look`, tagged `Simplify`: `<file>: simplify suggested <what the hunk did>; dropped: <reason>`. If the agent failed, add one item instead: `Simplify pass dropped: its check did not return`.
-
-Either way, add each risk or skipped change `SIMPLIFY_REPORT` raises about the branch's code (not about its own edits) to Follow-ups the same way, group `look`, tagged `Simplify`. In stacked mode these items go to `FOLLOWUPS[N]`.
-
-If verification then goes red with `SIMPLIFY_SHA` a SHA, its stop message adds: "The simplify pass is `<SIMPLIFY_SHA>`; `git revert` it to drop the pass."
+When it returns control, proceed to Step 4. If the skill aborts (user cancels, blocking question, etc.), stop with whatever message the skill produced.
 
 ## Step 4 — Verification (mandatory, halt-on-red)
 
@@ -235,7 +192,7 @@ Plans are reaped on merge, so a code comment that cites one dangles. Check the b
 "${CLAUDE_PLUGIN_ROOT}/bin/check-plan-refs" "$(git merge-base "origin/$DEFAULT_BRANCH" HEAD)" "$PLANS_DIR"
 ```
 
-It prints `file:line: text` for every added line, outside Markdown and the plans dir, that matches the plan-reference pattern in `references/diff-hygiene.md` (`PR 2`, `Phase 3`, `this PR`, `in a follow-up`; an issue number passes). Exit 0 → continue. Exit 1 → stop, like a red test: "Plan references in added code:" followed by the printed lines, then "Reword each to name the issue or what the code relies on. Worktree preserved. Fix and re-run when ready." Do not fix forward. Exit 2 → stop with its message.
+It prints `file:line: text` for every added line, outside Markdown and the plans dir, that matches the plan-reference pattern in `references/diff-hygiene.md` (`PR 2`, `Phase 3`, `in a follow-up`; an issue number passes). Exit 0 → continue. Exit 1 → stop, like a red test: "Plan references in added code:" followed by the printed lines, then "Reword each to name the issue or what the code relies on. Worktree preserved. Fix and re-run when ready." Do not fix forward. Exit 2 → stop with its message.
 
 ## Step 6 — Push and open draft PR
 
@@ -366,7 +323,6 @@ Plan executed: <basename of PLAN_PATH>
 PR: <PR URL> (#<PR_NUM>, draft)
 $TEST_CMD: passed
 $LINT_CMD: passed
-Simplify: <SIMPLIFY_SHA>                # only with --simplify; a SHA, "none" (no changes) or "dropped" (see Follow-ups)
 Plan stamped with PR number.
 Follow-ups: <stub path> (<n> items)   # or "Follow-ups: none"
 ADR impact: ADR-<NNNN> <how>          # one line per ADR_IMPACTS entry; omit when none
@@ -463,8 +419,6 @@ is already done.
    already in `RULINGS[1..N-1]`, and `FOLLOWUPS[N]` = the kept follow-ups, tags
    removed, minus every entry already in `FOLLOWUPS[1..N-1]`. `ADR_IMPACTS` for the S5 report and stub is the
    `ADR impact` entries of `RULINGS[1..M]`.
-2a. **Simplify** — with `SIMPLIFY`, Step 3a, with `<BASE_N>` as `BASE` and
-   the leftovers commit message from `SLICE_TITLE`.
 3. **Verify** — identical to Step 4 (`$TEST_CMD`, `$LINT_CMD`, halt-on-red),
    capturing `TEST_TAIL[N]` / `LINT_TAIL[N]`. On red, stop: "Slice <N>
    failed <check>. Slices 1..<N-1> are pushed and green; worktree preserved
@@ -472,9 +426,10 @@ is already done.
    completed slices."
 4. **Commit leftovers** — identical to Step 5, commit message from
    `SLICE_TITLE`. Then run Step 5a's check with `<BASE_N>` as the base and
-   act on its exit as Step 5a says, except that exit 1 stops with: "Slice <N> adds plan references:" followed by the printed
-   lines, then "Slices 1..<N-1> are pushed; worktree preserved on
-   <BRANCH[N]>. Fix and re-run /execute-plan."
+   act on its exit as Step 5a says, except that exit 1 stops with:
+   "Slice <N> adds plan references:" followed by the printed lines, then
+   "Slices 1..<N-1> are pushed; worktree preserved on <BRANCH[N]>. Fix and
+   re-run /execute-plan."
 5. **Push and open draft PR.** When any slice declares `CLOSES`, those
    declarations are the whole `Closes` set: slice N's body opens with one
    `Closes <ref>` per entry of `CLOSES[N]`, joined by `, ` (`Closes #12,
