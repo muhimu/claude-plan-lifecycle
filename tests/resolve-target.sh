@@ -264,4 +264,26 @@ fix pr_list_-R_acme_app_--base_c3_--state_open_--json_number_headRefName '[]'
 run "$wt" target --command review-stack --needs top -- 41
 check "a stack without a native number has a top too" has '.status == "stop" and (.message | contains("on `c3`"))'
 
+# --- target mode: a detached worktree for a command that does not push
+g -C "$main" checkout -q main
+D=(target --command review-stack --needs top --detaches)
+run "$main" "${D[@]}" -- 7
+check "detaches, main checkout on another branch: a worktree at the top's head beside it" has ".status == \"ok\" and .dir == null and .detach == {path: \"$tmp/worktrees/app/_claude-review-7\", sha: \"$sha3\"}"
+check "detaches says so in a note" has '.notes | any(contains("create a detached worktree"))'
+run "$main" "${D[@]}" -- 12
+check "detaches from a lower slice: named after it, at the top's head" has ".detach == {path: \"$tmp/worktrees/app/_claude-review-12\", sha: \"$sha3\"}"
+run "$main" target --command review-stack --needs head --detaches -- 20
+check "detaches for an unstacked PR no worktree has: its head" has ".detach == {path: \"$tmp/worktrees/app/_claude-review-20\", sha: \"abc\"}"
+run "$wt" "${D[@]}" -- 7
+check "detaches from a linked worktree: stop with the commands" has ".status == \"stop\" and (.message | contains(\"git -C $main worktree add --detach $tmp/worktrees/app/_claude-review-7 $sha3\")) and (.message | contains(\"from \`$tmp/worktrees/app/_claude-review-7\`\"))"
+run "$other" "${D[@]}" -- acme/app#7
+check "detaches from another repo with no known checkout: stop as before" has '.status == "stop" and (.message | contains("from a checkout of `acme/app`"))'
+g -C "$main" checkout -q s3
+run "$main" "${D[@]}" -- 7
+check "detaches, already on the top branch: stay" has '.status == "ok" and .dir == null and .detach == null'
+run "$main" "${T[@]}" -- 12
+check "a command without --detaches gets no detach" has '.detach == null'
+run "$main" target --command pr-fix --needs top --pushes --detaches -- 7
+check "--detaches with --pushes stops" has '.status == "stop" and (.message | contains("--detaches"))'
+
 exit "$fail"
