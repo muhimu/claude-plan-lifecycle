@@ -19,11 +19,12 @@ check "(a) \$ARGUMENTS names --review" grep -qF '`$ARGUMENTS` is `<N> [<head-sha
 # (b) the Review section runs the tools in a tip worktree and never posts
 review="$(section Review)"
 check "(b) a ## Review section exists" [ -n "$review" ]
-for step in 'git worktree add --detach' 'EnterWorktree' 'ExitWorktree' 'git worktree remove' \
-  '`plan-lifecycle:review-stack <top PR> <effort>`' 'Never pass `--comment`'; do
+for step in '`plan-lifecycle:review-stack <top PR> <effort>`' 'Never pass `--comment`'; do
   check "(b) Review names $step" grep -qF -- "$step" <<<"$review"
 done
-check "(b) a checkout already at the tip needs no worktree" grep -qF 'already at the tip' <<<"$review"
+check "(b) a checkout already at the tip needs no worktree" grep -qF 'in your checkout when it is already' <<<"$review"
+check "(b) /review-stack makes the tip worktree, the guide makes none" grep -qF 'Make no worktree here.' <<<"$review"
+check "(b) Review creates and enters no worktree itself" not grep -qE 'git worktree add|EnterWorktree|ExitWorktree' <<<"$review"
 check "(b) one PR goes through review-stack too" not grep -qE '`(code-review|plan-lifecycle:verify-findings)`' <<<"$review"
 check "(b) a pinned slice is reviewed from the stack's top" grep -qF 'the top is the last open PR in `SLICES`' <<<"$review"
 check "(b) a pinned slice keeps only its own findings" grep -qF 'for a pinned slice, its own block, never another slice' <<<"$review"
@@ -58,15 +59,11 @@ for status in confirmed qualified contradicted 'not checkable here'; do
 done
 
 # (m) review round 2: the tip is the top's current head; the default effort
-# sticks too; a background review is waited for; WT lives under the main
-# checkout and survives a lock; the stack summary and the help agree
-check "(m) the worktree is at the top's current head" grep -qF "git worktree add --detach <WT> <the top's current head>" <<<"$review"
+# sticks too; a background review is waited for; the stack summary and
+# the help agree
 check "(m) Finish notes the sticky effort whenever the review ran" grep -qF 'review ran, add (the default `high` sticks too)' <<<"$(section Finish)"
 check "(m) Finish says when every PR moved" grep -qF -- '--review skipped: every PR moved since Fetch' <<<"$(section Finish)"
 check "(m) a background review is waited for" grep -qF 'by task notification' <<<"$review"
-check "(m) MAIN comes from git-common-dir" grep -qF 'git rev-parse --path-format=absolute --git-common-dir' <<<"$review"
-check "(m) a locked WT is unlocked and pruned" grep -qF 'git worktree unlock <WT>' <<<"$review"
-check "(m) a removed WT is pruned" grep -qF 'git worktree prune' <<<"$review"
 check "(m) the stack summary counts findings" grep -qF '> **<d> decisions · <k> judgement calls · <f> review findings (<c> confirmed).**' "$cmd"
 check "(m) help allows Riskiest code beside findings" grep -qF 'Riskiest code appears only for a PR whose findings are not on the page' "$root/references/review-guide-help.md"
 
@@ -192,11 +189,8 @@ check "(c) template has Review findings" grep -qF '## Review findings — /revie
 
 # (q) live-run fixes: the session's repo, an emoji Contact heading
 check "(q) Resolve sets no session requirement" not grep -qF 'EnterWorktree' <<<"$(section Resolve)"
-check "(q) an EnterWorktree refusal removes WT and skips the review" grep -qF '`EnterWorktree` refuses' <<<"$review"
-check "(q) Finish names the checkout to start the session in" grep -qF 'start the session in a checkout of' "$cmd"
+check "(q) a /review-stack stop skips the review" grep -qF 'the page is written as without `--review`' <<<"$review"
 check "(q) a Contact heading may carry an emoji, in any case" grep -qF 'a heading that contains "Contact" in any case' <<<"$(section Familiarity)"
 check "(q) the Contact rule no longer needs the heading to start with it" not grep -qF 'a heading that starts with' <<<"$(section Familiarity)"
-check "(q) WT goes where the instructions put worktrees, one name per PR" grep -qF 'named `review-guide-<N>` with any prefix they use' <<<"$review"
-check "(q) the .claude/worktrees default must be gitignored" grep -qF 'check-ignore -q` passes on it' <<<"$review"
 
 exit "$fail"

@@ -24,8 +24,8 @@ a tab per PR after it.
   No checkout, switch, worktree, build, test or script from the PR. No
   GitHub writes. One exception: `--review` runs the review tools at the tip
   (read-only without `--comment`, which is never passed): in your checkout
-  when it is already there, else in a detached worktree it creates and
-  removes. The reviewer's own checkout never moves.
+  when it is already there, else in a detached worktree `/review-stack`
+  creates and removes. The reviewer's own checkout never moves.
 - **Rules come from the rules base (`R`),** never from the PR — nor, in a
   stack, from any slice. A PR that edits an ADR or doc is something to
   report, not a source of rules.
@@ -226,17 +226,11 @@ ROOT=<ROOT>  B=<B>  R=<R>  H=<H>  RUN=<RUN>  DEFAULT=<DEFAULT>  MODE=<MODE>
 Only with `--review`; run it while the agents work. The review tools read
 the code around each hunk from the session's checkout, and
 `/plan-lifecycle:review-stack` stops unless that checkout is at the top of
-the stack, so they run at the tip: the **top**'s current head, in
-your checkout when it is already there, else in a worktree `WT`, the
-first that applies:
-
-- where your instructions put worktrees, named `review-guide-<N>` with any prefix they use;
-- `<MAIN>/.claude/worktrees/review-guide-<N>`, if
-  `git -C <MAIN> check-ignore -q` passes on it;
-- `<MAIN>-review-guide-<N>`.
-
-`<MAIN>` is the main checkout, the parent of
-`git rev-parse --path-format=absolute --git-common-dir`.
+the stack, so they run at the tip: the **top**'s current head.
+`/review-stack` gets there itself: in your checkout when it is already
+there, else, from the main checkout, in a detached worktree it creates,
+enters and removes. Make no worktree here. From anywhere else it stops with
+the commands to make one, and the page is written as without `--review`.
 
 The **top** is the last target, except for a PR pinned by `<head-sha>`
 that is a slice of a stack: then the top is the last open PR in `SLICES`.
@@ -256,23 +250,7 @@ the review: the section holds those lines alone, and Finish says why. A
 moved top does not stop the others: the tools run at its current head, and
 only the moved targets' findings are left out.
 
-A checkout already at the tip needs no worktree: when `git rev-parse HEAD`
-is the top's current head and `git status --porcelain` lists only `??`
-lines, run the tools below right here. Otherwise make one:
-
-```bash
-git worktree unlock <WT> 2>/dev/null             # left over from an earlier run
-git worktree remove --force <WT> 2>/dev/null
-rm -rf <WT>
-git worktree prune
-git worktree add --detach <WT> <the top's current head>
-```
-
-and enter it with `EnterWorktree` (`path: <WT>`). `EnterWorktree` refuses
-(the session started in another repository) → `git worktree remove --force <WT>`
-and write the page as without `--review`. Then:
-
-`Skill` `plan-lifecycle:review-stack <top PR> <effort>`, passing the top's
+Then run `Skill` `plan-lifecycle:review-stack <top PR> <effort>`, passing the top's
 PR number, never `S` (it may be `of-<N>`, which `/review-stack` does not
 take). A PR outside a stack is reviewed as a one-slice stack. The result
 comes either at once or, when the call says the review runs in the
@@ -281,10 +259,8 @@ targets only: for a pinned slice, its own block, never another slice's.
 
 Never pass `--comment` or `--fix`: the guide posts nothing and edits
 nothing. Keep each finding's place, verdict and one-line summary, each
-rejected finding with its reason, and each unverified one with why. If you
-made a worktree, then, also when a tool stopped, `ExitWorktree` (`keep`)
-and `git worktree remove --force <WT>`. A tool that stopped leaves the page as
-without `--review`; Finish says why.
+rejected finding with its reason, and each unverified one with why. A tool
+that stopped leaves the page as without `--review`; Finish says why.
 
 ## Compare
 
@@ -617,9 +593,7 @@ Print one line:
 With `--review`, add `, <f> review findings (<c> confirmed)` before the
 arrow, or, when the review did not run, a second line:
 "--review skipped: <the tool's stop message>", or
-"--review skipped: every PR moved since Fetch" when no tool ran, or
-"--review skipped: start the session in a checkout of <OWNER/REPO>" when
-`EnterWorktree` refused. When the
+"--review skipped: every PR moved since Fetch" when no tool ran. When the
 review ran, add (the default `high` sticks too):
 "/code-review keeps that effort level for later runs; type another level to change it."
 For a stack, print it per target, then
