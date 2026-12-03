@@ -210,3 +210,23 @@ This skill does not replace `superpowers:writing-plans` — it adds the
 frontmatter block above the standard plan header and the `**Spec:**`
 requirement above. Apply it whenever a plan or design doc is written,
 after the plan body is drafted.
+
+**Execution handoff.** A plan written under this plugin is executed by
+`/execute-plan`. At `writing-plans`' execution handoff, do not offer
+Native vs Subagent-driven: ask only whether the plan captures what the user
+wants. `/execute-plan` chooses the execution skill; a
+`REQUIRED SUB-SKILL:` line in the plan pins it.
+
+After the user approves, when the session is in the main checkout or on the
+default branch, `/execute-plan` cannot run there: it needs a worktree on a
+branch named after the plan slug (`<ns>/<slug>`).
+
+- **When a tool that starts a Claude session in a worktree of its own is
+  available** (a session spawner; which one, if any, depends on the user's
+  setup): start a session on that branch, briefed to run `link-plans` and
+  then `/plan-lifecycle:execute-plan <absolute plan path>`. Such a tool
+  creates the worktree itself and may not link the plans dir; running
+  `link-plans` again is harmless.
+- **Otherwise** create the worktree, run `link-plans <worktree-path>`, and
+  give the user a handoff prompt (the `handoff-prompt` skill) for a fresh
+  session there.
