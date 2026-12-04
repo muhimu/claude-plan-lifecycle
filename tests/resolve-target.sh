@@ -275,7 +275,26 @@ check "detaches from a lower slice: named after it, at the top's head" has ".det
 run "$main" target --command review-stack --needs head --detaches -- 20
 check "detaches for an unstacked PR no worktree has: its head" has ".detach == {path: \"$tmp/worktrees/app/_claude-review-20\", sha: \"abc\"}"
 run "$wt" "${D[@]}" -- 7
-check "detaches from a linked worktree: stop with the commands" has ".status == \"stop\" and (.message | contains(\"git -C $main worktree add --detach $tmp/worktrees/app/_claude-review-7 $sha3\")) and (.message | contains(\"from \`$tmp/worktrees/app/_claude-review-7\`\"))"
+check "detaches from a linked worktree: stop with the commands, paths quoted" has ".status == \"stop\" and (.message | contains(\"git -C '$main' worktree add --detach '$tmp/worktrees/app/_claude-review-7' $sha3\")) and (.message | contains(\"from \`$tmp/worktrees/app/_claude-review-7\`\")) and (.message | contains(\"worktree remove\"))"
+g -C "$wt" reset -q --hard "$sha1"
+run "$wt" target --command review-stack --needs head --detaches -- 7
+check "detaches, a linked worktree on a stack branch behind its head: stay, the pre-flight says to pull" has '.status == "ok" and .detach == null'
+g -C "$wt" reset -q --hard "$sha2"
+mkdir -p "$tmp/worktrees/app/_claude-review-7"
+run "$main" "${D[@]}" -- 7
+check "detaches, the path exists: stop, never remove it" has '.status == "stop" and (.message | contains("exists: another run may be using it"))'
+check "  and the path is left alone" [ -d "$tmp/worktrees/app/_claude-review-7" ]
+rm -rf "$tmp/worktrees"
+sup="$tmp/sup"
+g init -q "$sup"
+g -C "$sup" commit -q --allow-empty -m base
+g -C "$sup" -c protocol.file.allow=always submodule add -q "$main" sub > /dev/null 2>&1
+run "$sup/sub" "${D[@]}" -- 7
+check "detaches in a submodule: no worktree inside the superproject's .git, the plain stop" has '.status == "stop" and (.message | contains("from a checkout of")) and (.message | contains(".git/") | not)'
+g -C "$main" checkout -q -B s3 "$sha2"
+run "$main" "${D[@]}" -- 7
+check "detaches, main checkout on the top branch behind its PR head: a worktree at the head" has ".detach == {path: \"$tmp/worktrees/app/_claude-review-7\", sha: \"$sha3\"}"
+g -C "$main" checkout -q -B s3 "$sha3"
 run "$other" "${D[@]}" -- acme/app#7
 check "detaches from another repo with no known checkout: stop as before" has '.status == "stop" and (.message | contains("from a checkout of `acme/app`"))'
 g -C "$main" checkout -q s3

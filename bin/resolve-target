@@ -232,10 +232,20 @@ session_target() {
   esac
 }
 
+# main_checkout DIR — the main checkout of DIR's repo, or empty when its git
+# dir is not <checkout>/.git (a submodule, a bare repo, a separate git dir).
+main_checkout() {
+  local common top
+  common="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 0
+  [ "$(basename "$common")" = .git ] || return 0
+  top="$(git -C "$(dirname "$common")" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  [ "$top/.git" != "$common" ] || echo "$top"
+}
+
 # checkout — sets dir to the worktree the command must work in (empty: the
 # current checkout is usable), or stops.
 checkout() {
-  local wanted here base="" d branch head path="" first="" found="" hint="" main sha wt
+  local wanted here base="" d branch head path="" first="" found="" hint="" main="" sha wt
   dir="" detach=""
   if [ "$(jq length <<<"$slices")" -gt 1 ] && [ "$needs" = top ]; then
     wanted="$(jq -r '[.[] | select(.state == "open")] | last | .head // empty' <<<"$slices")"
@@ -249,7 +259,13 @@ checkout() {
     [ "$needs" != any ] || return 0
     branch="$(git branch --show-current 2>/dev/null || true)"
     if [ -n "$branch" ]; then
-      ! grep -qxF "$branch" <<<"$wanted" || return 0
+      # With --detaches, the main checkout on a wanted branch that is behind
+      # its PR head is not usable: it gets a detached worktree at the head.
+      if grep -qxF "$branch" <<<"$wanted"; then
+        [ "$detaches" = 1 ] &&
+          [ "$(git rev-parse HEAD)" != "$(jq -r --arg h "$branch" '.[] | select(.head == $h) | .sha' <<<"$slices")" ] &&
+          [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(main_checkout .)/.git" ] || return 0
+      fi
     elif [ "$pushes" = 0 ]; then
       # A detached HEAD at a wanted branch's head serves a command that does
       # not push (review tools run in such a worktree).
@@ -280,17 +296,21 @@ checkout() {
   # shellcheck disable=SC2016  # the backticks are text
   [ "$needs" = any ] || hint=" on \`$(paste -sd'|' - <<<"$wanted" | sed 's/|/` or `/g')\`"
   if [ "$detaches" = 1 ] && [ -n "$base" ] && { [ -z "$found" ] || [ "$moves" = 0 ]; }; then
-    main="$(dirname "$(git -C "$base" rev-parse --path-format=absolute --git-common-dir)")"
+    main="$(main_checkout "$base")"
+  fi
+  if [ -n "$main" ]; then
     wt="$(dirname "$main")/worktrees/$(basename "$main")/_claude-review-$num"
     sha="$(jq -r '([.[] | select(.state == "open")] | last) // last | .sha' <<<"$slices")"
+    # Never remove it: another run may be working in it.
+    [ ! -e "$wt" ] || stop "\`$wt\` exists: another run may be using it, or an earlier one left it. If no session is using it, run \`git -C '$main' worktree unlock '$wt'; git -C '$main' worktree remove --force '$wt'; rm -rf '$wt'; git -C '$main' worktree prune\`, then re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\`."
     # EnterWorktree takes a path outside .claude/worktrees/ only from the
     # main checkout of the repo.
-    if [ "$base" = . ] && [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
+    if [ "$base" = . ] && [ "$(git rev-parse --path-format=absolute --git-dir)" = "$main/.git" ]; then
       detach="$(jq -cn --arg p "$wt" --arg s "$sha" '{path: $p, sha: $s}')"
       notes+=("No checkout here is at \`$repo#$num\`'s head: create a detached worktree at \`$wt\` and enter it.")
       return 0
     fi
-    stop "Run \`git -C $main fetch origin $sha && git -C $main worktree add --detach $wt $sha\`, then re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from \`$wt\`."
+    stop "Run \`git -C '$main' fetch origin $sha && git -C '$main' worktree add --detach '$wt' $sha\`, then re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from \`$wt\`, and remove it after with \`git -C '$main' worktree remove --force '$wt'\`."
   fi
   [ -n "$found" ] || stop "Re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from a checkout of \`$repo\`$hint."
   [ "$moves" = 1 ] || stop "Re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from \`$found\`."
@@ -319,7 +339,7 @@ emit() {
      + {notes: $ARGS.positional}' --args ${notes[@]+"${notes[@]}"}
 }
 
-usage() { sed -n '3,53p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,54p' "$0" | sed 's/^# \{0,1\}//'; }
 
 mode="${1:-}"
 [ $# -eq 0 ] || shift
