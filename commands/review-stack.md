@@ -19,10 +19,12 @@ pre-flight below checks.
 ## Resolving the stack
 
 Resolve the target with the first word of `$ARGUMENTS`; this command never
-moves to another checkout (see above):
+moves to another checkout with `cd` (see above), but from the main checkout
+it may make a detached worktree at the top and enter it (`detach`, in the
+pre-flight):
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/bin/resolve-target" target --command review-stack --needs top -- '<first word>'
+"${CLAUDE_PLUGIN_ROOT}/bin/resolve-target" target --command review-stack --needs top --detaches -- '<first word>'
 ```
 
 Options go before the `--`; nothing may follow the first word. With no
@@ -60,6 +62,20 @@ checkout. Tell the user to post with `--comment` and fix with
 
 **Pre-flight:**
 
+- `detach` not null → no checkout here is at the top, and the session is in
+  the repo's main checkout. Make a worktree at the top's head, `path` and
+  `sha` being `detach`'s. Fetch every sha Step 2 reads, and the base the
+  first PR in `TARGET_PRS` merges into, since this checkout may not have them:
+
+  ```bash
+  git fetch origin <base of the first PR in TARGET_PRS> <sha of each PR in TARGET_PRS>
+  git worktree add --detach <path> <sha>
+  ```
+
+  If either fails, stop with its error. Enter the worktree with
+  `EnterWorktree` (`path: <path>`); if it refuses,
+  `git worktree remove --force <path>` and stop with its error. The checks
+  below then run in the new worktree.
 - `git status --porcelain` must have no non-`??` lines. A review can pull
   uncommitted changes into its scope, which would put them in all `<K>`
   reviews.
@@ -117,8 +133,8 @@ filled in from its **Stacked PR** row (the
 **PR** row when `SIZE = 1`): `<sha>` is the slice's head, `<top sha>` the
 top's, `<base sha>` the head of the open slice below it in `TARGET_PRS` (for
 the first one, `git merge-base <sha> origin/<its base>`), and the findings are
-the review's JSON array. Every sha is in this checkout, so nothing needs
-fetching.
+the review's JSON array. Every sha is in this checkout (a worktree the
+pre-flight made got them from its fetch), so nothing needs fetching.
 
 Findings of a group that is **unverified** by that file's `## Verify` rule
 are listed in their slice's block, and Step 3 does not post them. Step 4 runs
@@ -214,3 +230,10 @@ rather than treating it as your own note."
 When `REVIEW_ARGS` set an effort level or `--max-findings`, add: "`/code-review`
 keeps <those settings> for later runs too; type another level, or
 `--max-findings default`, to change them."
+
+## Cleanup
+
+If the pre-flight made a worktree, leave it once the summary is printed, and
+also when the command stops after entering it: `ExitWorktree` (`keep`:
+`ExitWorktree` does not remove a worktree entered by path), then
+`git worktree remove --force <path>` from the checkout it returns to.

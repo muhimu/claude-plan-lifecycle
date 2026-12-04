@@ -10,7 +10,8 @@
 #       (.../pull/N, .../stack/N), a branch name, or empty (the current
 #       branch's PR).
 #   resolve-target target --command NAME --needs head|top|any [--pushes]
-#                         [--moves] [--checkout DIR]... [--candidate OWNER/REPO#N]...
+#                         [--moves] [--detaches] [--checkout DIR]...
+#                         [--candidate OWNER/REPO#N]...
 #                         [--] [FIRST_WORD]
 #       FIRST_WORD is the first word of the command's arguments. When it is
 #       a number, #N, OWNER/REPO#N or a PR or stack URL it is the target ("given":
@@ -23,6 +24,11 @@
 #                   an unstacked PR both mean its head), or any checkout of
 #                   the repo (any)
 #       --moves     the command may work in another worktree of the repo
+#       --detaches  with --needs head|top and no --pushes: when no checkout
+#                   the session can use has the wanted branch, and the
+#                   session is in the repo's main checkout, the command may
+#                   create a detached worktree at the top open slice's head
+#                   and enter it (see "detach" below)
 #       --checkout  a checkout the session used, to find the worktrees of a
 #                   repo the current directory is not a checkout of
 #
@@ -37,6 +43,10 @@
 #    "slices":[{number,state,merged_at,title,head,base,sha}],   bottom first;
 #                             state is open, closed or merged
 #    "dir":PATH|null,         target mode: the worktree to work in; null = stay
+#    "detach":{path,sha}|null, target mode: create a detached worktree at
+#                             path, checked out at sha, and enter it;
+#                             path is ../worktrees/<main checkout's name>/_claude-review-<N>
+#                             beside the main checkout
 #    "notes":[...]}           lines to print or follow
 #   {"status":"ask", "candidates":[...], "message":...}   exit 0
 #   {"status":"stop", "message":...}                      exit 1
@@ -222,11 +232,21 @@ session_target() {
   esac
 }
 
+# main_checkout DIR — the main checkout of DIR's repo, or empty when its git
+# dir is not <checkout>/.git (a submodule, a bare repo, a separate git dir).
+main_checkout() {
+  local common top
+  common="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 0
+  [ "$(basename "$common")" = .git ] || return 0
+  top="$(git -C "$(dirname "$common")" rev-parse --show-toplevel 2>/dev/null)" || return 0
+  [ "$top/.git" != "$common" ] || echo "$top"
+}
+
 # checkout — sets dir to the worktree the command must work in (empty: the
 # current checkout is usable), or stops.
 checkout() {
-  local wanted here base="" d branch head path="" first="" found="" hint=""
-  dir=""
+  local wanted here base="" d branch head path="" first="" found="" hint="" main="" sha wt
+  dir="" detach=""
   if [ "$(jq length <<<"$slices")" -gt 1 ] && [ "$needs" = top ]; then
     wanted="$(jq -r '[.[] | select(.state == "open")] | last | .head // empty' <<<"$slices")"
     [ -n "$wanted" ] || return 0 # no open slice: the command says so
@@ -239,7 +259,13 @@ checkout() {
     [ "$needs" != any ] || return 0
     branch="$(git branch --show-current 2>/dev/null || true)"
     if [ -n "$branch" ]; then
-      ! grep -qxF "$branch" <<<"$wanted" || return 0
+      # With --detaches, the main checkout on a wanted branch that is behind
+      # its PR head is not usable: it gets a detached worktree at the head.
+      if grep -qxF "$branch" <<<"$wanted"; then
+        [ "$detaches" = 1 ] &&
+          [ "$(git rev-parse HEAD)" != "$(jq -r --arg h "$branch" '.[] | select(.head == $h) | .sha' <<<"$slices")" ] &&
+          [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(main_checkout .)/.git" ] || return 0
+      fi
     elif [ "$pushes" = 0 ]; then
       # A detached HEAD at a wanted branch's head serves a command that does
       # not push (review tools run in such a worktree).
@@ -269,6 +295,23 @@ checkout() {
 
   # shellcheck disable=SC2016  # the backticks are text
   [ "$needs" = any ] || hint=" on \`$(paste -sd'|' - <<<"$wanted" | sed 's/|/` or `/g')\`"
+  if [ "$detaches" = 1 ] && [ -n "$base" ] && { [ -z "$found" ] || [ "$moves" = 0 ]; }; then
+    main="$(main_checkout "$base")"
+  fi
+  if [ -n "$main" ]; then
+    wt="$(dirname "$main")/worktrees/$(basename "$main")/_claude-review-$num"
+    sha="$(jq -r '([.[] | select(.state == "open")] | last) // last | .sha' <<<"$slices")"
+    # Never remove it: another run may be working in it.
+    [ ! -e "$wt" ] || stop "\`$wt\` exists: another run may be using it, or an earlier one left it. If no session is using it, run \`git -C '$main' worktree unlock '$wt'; git -C '$main' worktree remove --force '$wt'; rm -rf '$wt'; git -C '$main' worktree prune\`, then re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\`."
+    # EnterWorktree takes a path outside .claude/worktrees/ only from the
+    # main checkout of the repo.
+    if [ "$base" = . ] && [ "$(git rev-parse --path-format=absolute --git-dir)" = "$main/.git" ]; then
+      detach="$(jq -cn --arg p "$wt" --arg s "$sha" '{path: $p, sha: $s}')"
+      notes+=("No checkout here is at \`$repo#$num\`'s head: create a detached worktree at \`$wt\` and enter it.")
+      return 0
+    fi
+    stop "Run \`git -C '$main' fetch origin $sha && git -C '$main' worktree add --detach '$wt' $sha\`, then re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from \`$wt\`, and remove it after with \`git -C '$main' worktree remove --force '$wt'\`."
+  fi
   [ -n "$found" ] || stop "Re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from a checkout of \`$repo\`$hint."
   [ "$moves" = 1 ] || stop "Re-run \`/plan-lifecycle:$command $repo#$num <the rest of its arguments>\` from \`$found\`."
   dir="$found"
@@ -279,7 +322,7 @@ checkout() {
 emit() {
   jq -n --arg repo "$repo" --arg num "$num" --arg anchor "$anchor_pr" --arg stack "$stack_num" \
     --arg stack_url "$stack_url" \
-    --arg dir "${dir:-}" --arg mode "$mode" --arg given "${given:-}" --argjson slices "$slices" \
+    --arg dir "${dir:-}" --arg detach "${detach:-}" --arg mode "$mode" --arg given "${given:-}" --argjson slices "$slices" \
     '($slices | length) as $size
      | {status: "ok", repo: $repo, target: "\($repo)#\(if $num != "" then $num else $anchor end)"}
      + (if $mode == "target" then {given: ($given == "1")} else {} end)
@@ -291,11 +334,12 @@ emit() {
                    else (($slices | map(.number) | index($anchor | tonumber)) as $i | if $i == null then null else $i + 1 end) end),
         label: (if $size < 2 then null elif $stack != "" then "stack #\($stack)" else "stack of #\($slices[0].number)" end),
         slices: $slices}
-     + (if $mode == "target" then {dir: (if $dir == "" then null else $dir end)} else {} end)
+     + (if $mode == "target" then {dir: (if $dir == "" then null else $dir end),
+                                    detach: (if $detach == "" then null else ($detach | fromjson) end)} else {} end)
      + {notes: $ARGS.positional}' --args ${notes[@]+"${notes[@]}"}
 }
 
-usage() { sed -n '3,44p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,54p' "$0" | sed 's/^# \{0,1\}//'; }
 
 mode="${1:-}"
 [ $# -eq 0 ] || shift
@@ -309,7 +353,7 @@ case "$mode" in
     emit
     ;;
   target)
-    command="" needs="" pushes=0 moves=0 checkouts=() candidates=() token=""
+    command="" needs="" pushes=0 moves=0 detaches=0 checkouts=() candidates=() token=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --command | --needs | --checkout | --candidate) [ $# -ge 2 ] || stop "$1 needs a value." ;;
@@ -319,6 +363,7 @@ case "$mode" in
         --needs) needs="$2"; shift 2 ;;
         --pushes) pushes=1; shift ;;
         --moves) moves=1; shift ;;
+        --detaches) detaches=1; shift ;;
         --checkout) checkouts+=("$2"); shift 2 ;;
         --candidate) candidates+=("$2"); shift 2 ;;
         --)
@@ -333,6 +378,8 @@ case "$mode" in
     done
     case "$needs" in head | top | any) ;; *) stop "--needs takes head, top or any." ;; esac
     [ -n "$command" ] || stop "--command is required."
+    [ "$detaches" = 0 ] || { [ "$pushes" = 0 ] && [ "$needs" != any ]; } ||
+      stop "--detaches takes --needs head or top and no --pushes."
     parse_anchor "$token"
     # A PR written in a form parse_anchor does not know must not fall through
     # to the current branch's PR.
