@@ -210,3 +210,35 @@ This skill does not replace `superpowers:writing-plans` — it adds the
 frontmatter block above the standard plan header and the `**Spec:**`
 requirement above. Apply it whenever a plan or design doc is written,
 after the plan body is drafted.
+
+**Execution handoff.** A plan written under this plugin is executed by
+`/execute-plan`. At `writing-plans`' execution handoff, do not offer
+Native vs Subagent-driven. Ask only whether the plan captures what the user
+wants. `/execute-plan` chooses the execution skill. A
+`REQUIRED SUB-SKILL:` line that names exactly one of the two execution
+skills pins it. When the user already asked for one of them, narrow that
+line in the plan header to that skill.
+
+After the user approves, when the session is in the main checkout or on the
+default branch, `/execute-plan` cannot run there. It needs a worktree on a
+branch named after the plan slug (`<ns>/<slug>`). Run `git fetch origin`
+and base the branch on `origin/<default-branch>`, because the checkout's
+HEAD can be another branch or a stale default branch.
+
+- **When a tool that starts a Claude session in a worktree of its own is
+  available** (which one, if any, depends on the user's setup): start a
+  session on that branch, from that base. Brief it to run `link-plans` and
+  then `/plan-lifecycle:execute-plan <absolute plan path>`. Such a tool
+  creates the worktree itself and may not link the plans dir.
+- **Otherwise** create the worktree and run `link-plans <worktree-path>`.
+  Then give the user a handoff prompt (the `handoff-prompt` skill) for a
+  fresh session there. Its "Start by" is
+  `/plan-lifecycle:execute-plan <absolute plan path>` on the existing
+  branch.
+
+`link-plans` changes nothing when the link is already there. If it fails
+because the worktree has a real directory where the link goes, stop and
+tell the user. When the plans dir is tracked in git, `link-plans` links
+nothing and the new worktree does not have the uncommitted plan. Move the
+files of the plan's slug into the worktree's plans dir first, and pass that
+path.
