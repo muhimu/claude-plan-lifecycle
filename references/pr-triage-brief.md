@@ -16,7 +16,7 @@ inside the report template in step 6 belong to the report.
 
 - **Your worktree only.** Each shell call starts fresh in `ROOT`, with none
   of your variables set. Begin every call that touches the PR with the values
-  it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"`, and keep the `:?` in
+  it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"` (add `PREV=<PREV>` when set), and keep the `:?` in
   every command below: an unset variable then stops the command instead of
   running it in `ROOT`. Git writes happen only in `WT`: reverts, restores,
   probes, checking out `B` and back to `H`. In `ROOT`, only read: no
@@ -388,6 +388,7 @@ PR [#<N>](<url>) "<title>" (<slice P/SIZE of stack #S | not stacked>), head <H, 
 | <claim> (<source>) | <the command, test, revert or probe> | <result, and what was measured> |
 
 Totals: <r> reproduced (<q> with a qualifier), <f> failed, <n> not reproducible here<, <c> carried from <PREV, 8 chars>>.
+The `, <c> carried from …` clause appears only with `PREV` set.
 Every revert and probe was undone; the worktree was clean at the end.
 
 ## Findings
