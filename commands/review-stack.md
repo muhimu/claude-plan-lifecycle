@@ -8,7 +8,7 @@ argument-hint: "[stack or PR number or URL — optional, auto-detects from the c
 Run `/code-review` on each open PR of a stack, verify its findings, and report
 them slice by slice. This command reviews only — it never edits, commits or
 pushes. With `--comment`, it posts each slice's confirmed and plausible
-findings, nits left out, on that slice's PR, marked so `/plan-lifecycle:pr-fix <stack>` treats
+findings, nits and pre-existing findings left out, on that slice's PR, marked so `/plan-lifecycle:pr-fix <stack>` treats
 them as review findings to verify (not your own notes) and fixes each in the
 slice that owns it.
 
