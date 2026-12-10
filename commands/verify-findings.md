@@ -62,8 +62,8 @@ Resolve `OWNER/REPO` once: `gh repo view --json nameWithOwner -q .nameWithOwner`
 `/plan-lifecycle:review-stack` and `/plan-lifecycle:pr-fix` use this prompt
 too.
 Fill the placeholders from the target's row. A placeholder holds the command
-the verifier runs, not its output; resolve `<sha>`, `<base sha>` and `<N>`
-to values first, and leave `<path>` and `<line>` for the verifier.
+the verifier runs, not its output; resolve `<sha>`, `<base sha>`, `<TRUNK>`
+and `<N>` to values first, and leave `<path>` and `<line>` for the verifier.
 
 `<BLAME>` and `<TRUNK>` let the verifier tell code this change wrote from
 older code. `<BLAME>` gives the commit that last changed a line of the
