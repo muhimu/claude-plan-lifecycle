@@ -24,7 +24,7 @@ Triage: needs-changes · impact medium · risk high · decisions none
 - **You see:** one row per claim: the claim and where it was made, how it was re-proved, and the result.
 - **How to read it:** green is reproduced, red is failed, a hollow dot is not reproducible here (it needs something this machine lacks). A qualifier after "reproduced" says what held only partly. Totals sit under the table. On this page you can show only the failed and not-reproducible rows.
 - **Why:** every verdict on the page traces back to a row here.
-- **Carried rows:** a row that ends `(carried from <8>)` was proved in an earlier run, and nothing it rests on changed since. It keeps its old result. The PR's own test suite still ran again as a check on these rows; a carried row whose test fails there is proved again, not carried. Totals count them as `<c> carried from <8>`.
+- **Carried rows:** a row that ends `(carried from <8>)` was proved in an earlier run, and nothing it rests on changed since. It keeps its old result. The PR's own test suite still ran again as a check on these rows; a carried row whose test fails there is proved again, not carried. Totals count each under its outcome word, and `<c> carried from <8>` says how many of those were carried.
 - **After a profile change:** pass `--full`. A change to the triage profile on the default branch is not detected, so an incremental run keeps rows proved under the old profile.
 
 **Example**
