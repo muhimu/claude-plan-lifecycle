@@ -210,7 +210,7 @@ description: compare them with what you measured or what GitHub shows.
 **i. Changed tests — do the old ones still pass?** A green suite proves
 little when the PR edited the tests to match its code. For each test file
 (per the profile's Test files) that exists at `B` and was modified or
-deleted by the PR (`git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`,
+deleted by the PR (with `PREV` set, only test files the delta touches) (`git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`,
 status `M` or `D`):
 
 ```bash
