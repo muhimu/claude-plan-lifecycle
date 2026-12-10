@@ -410,9 +410,39 @@ Format (one block per PR in stack mode, bottom-up):
   run now, after the push; never written to the body)
   ⚠ raised by <reviewer>: <comment url>   (a `(follow-up: …)` row that was
   not fixed)
+
+### Fix at the source
+- <the defect class>: <the drafted rule, at most two lines>
+  → Where: <lint rule <name> | <dir>/CLAUDE.md | REVIEW.md>
+  → Seen: <file:line of each fixed instance, and the earlier thread's url when it repeats one>
 ```
 
 To have an open entry fixed, name it in the guidance of the next `/pr-fix`.
+
+**Fix at the source.** Add this section only when a defect class this run
+fixed repeats. One of two signals must hold:
+
+- The class-wide search in Step 3 found at least one more instance of a
+  defect this run fixed, or the plan table has two rows for the same
+  mistake in different code.
+- A finding this run fixed matches an earlier thread on the same PR that
+  already has a `Fixed in <sha>` reply. Step 1 fetches those threads, so
+  this works across loop rounds and across separate runs.
+
+Nits never trigger it. A repeat on a different PR does not count, because
+this command keeps no record between PRs. For each class, draft one rule
+of at most two lines, and say where it belongs, in this order of
+preference:
+
+1. A lint rule that the repo's linter already offers. Name it.
+2. A `CLAUDE.md` that already exists in the directory of the code, when the
+   rule is about how to write code there.
+3. The repo's root `REVIEW.md`.
+
+Never propose the root `CLAUDE.md` or a new `CLAUDE.md`: both stay small.
+The rule is a draft. Do not edit a `CLAUDE.md`, `REVIEW.md` or lint config,
+and do not commit the rule: it would make the PR larger, and it changes
+how every later session works. The user applies it.
 
 The issue draft and the `REVIEW.md` line are for the user to file or commit.
 When the repo has no `REVIEW.md`, the line says that it starts one.
