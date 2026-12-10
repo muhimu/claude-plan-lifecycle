@@ -431,7 +431,8 @@ fixed repeats. One of two signals must hold:
   mistake in different code.
 - A finding this run fixed matches an earlier thread on the same PR that
   already has a `Fixed in <sha>` reply. Step 1 fetches those threads, so
-  this works across loop rounds and across separate runs.
+  this works across loop rounds and across separate runs. This signal
+  reads every thread in the inline JSON, resolved ones included.
 
 Nits never trigger it. A repeat on a different PR does not count, because
 this command keeps no record between PRs. For each class, draft one rule
