@@ -112,11 +112,12 @@ With `PREV` set, re-prove only these claims:
   from such a command (3h). These take their Result from this run's output
   and are never carried.
 
-Also run every command the PR names (3a) once, whatever the delta touches:
-tests, lint, build and coverage. When it names no test command, also run the
-profile's test command. This run is the safety net for the carried rows. An
-old row whose test fails in it is re-proved, not carried. Every other old row is carried (step 6). 3b, 3c and
-3j are scoped to the delta, as each says.
+With `PREV` set, also run every command the PR names (3a) once, whatever
+the delta touches: tests, lint, build and coverage. When it names no test
+command, also run the profile's test command. This run is the safety net for
+the carried rows. An old row whose test fails in it is re-proved, not
+carried. Every other old row is carried (step 6). 3b, 3c and 3j are scoped
+to the delta, as each says.
 
 **a. Named commands.** Run each test, lint, build or coverage command the
 PR names, as written, in `WT`, and compare the numbers. Judge any other
