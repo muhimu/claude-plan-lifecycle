@@ -257,8 +257,11 @@ for the Pre-existing rows routed inline. Group commits by logical area, not one-
   that owns it (`gh pr diff <PR>`) for other instances of the same mistake,
   and fix them in the same commit. Each added instance gets the same
   fail-without-the-fix test rule as the first. Do not fix an instance
-  outside the PR's diff: list it in Step 5 as pre-existing, with a
-  recommended route.
+  outside the PR's diff. The search runs after the approval step, so no
+  route can be approved for it in this run. List it in Step 5 under the
+  row that found it, as `also seen, not fixed: <file:line>` (with
+  `in #<M>` when it is in another open slice's diff). The user names it in
+  the guidance of the next `/pr-fix`.
 - Do not create branches. Commit to the currently checked-out PR branch.
 - Commit messages should describe the change, not reference the comment ID — comment IDs rot, code messages don't.
 
@@ -368,6 +371,7 @@ Format (one block per PR in stack mode, bottom-up):
 - <file:line> [<reviewer>]: <comment summary>
   → <what you changed, in one line>   (in #<M> when it landed in a lower slice)
   → also fixed: <file:line>, …   (other instances of the same mistake, which no comment named)
+  → also seen, not fixed: <file:line>, …   (instances outside the PR's diff)
   → Reply (<state>): "<short factual reply text>"
   → Verifier rejected it: <evidence>   (only for your own note fixed despite a REJECTED verdict)
 

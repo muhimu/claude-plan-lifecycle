@@ -27,7 +27,8 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   route is taken without me: no code change, no reply. Held rows are left
   out of the clean/stop judgment, so a round with only pre-existing and nit
   findings is clean. The final summary repeats the full list of held rows,
-  each Pre-existing row with its recommended route. Carry each round's
+  each Pre-existing row with its recommended route, and every
+  `also seen, not fixed` instance. Carry each round's
   `### Fix at the source` drafts to the final summary, merged by defect
   class. Like pr-fix, never apply them: they stay drafts for me. Reply in bot and my own threads
   as pr-fix's Step 4c says; replies to human reviewers stay as drafts in the
