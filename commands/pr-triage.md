@@ -32,7 +32,8 @@ slice's report.
 
 ## Resolving the target
 
-`$ARGUMENTS` may hold `--quiz` anywhere: set `QUIZ` and drop it. What is
+`$ARGUMENTS` may hold `--quiz` and `--full` anywhere: set `QUIZ` or `FULL` and
+drop each. What is
 left is empty or one target (a number, PR or stack URL or `OWNER/REPO#N`). Resolve it:
 
 ```bash
@@ -133,16 +134,51 @@ In a stack the base is the slice below's branch; at the bottom, the default
 branch. A target whose worktree cannot be created is reported as failed;
 carry on with the others. Then `mkdir -p "$ROOT/local/triage"`.
 
+## Previous report
+
+Per target, set `PREV`. A re-run after a fix then re-proves only what
+changed. First match wins:
+
+- `FULL` is set: `none (--full)`.
+- `<ROOT>/local/triage/<N>.md` does not exist, or its third line has no
+  `head <8>, base <name> at <8>`: `none (no earlier report)`. That line gives
+  the old head and old base, 8 characters each, and the `Triaged <date>`.
+- Expand the old head to a commit. One gone from this clone may still be on
+  GitHub:
+
+  ```bash
+  git rev-parse --verify -q <8>^{commit}
+  gh api repos/<OWNER/REPO>/commits/<8> -q .sha     # when the line above prints nothing
+  git fetch origin <that sha>
+  ```
+
+  It does not resolve: `none (old head gone)`.
+- The old head is `H`: the report already describes this head. This target is
+  **unchanged**. Launch no agent for it (see Dispatch).
+- Expand the old base the same way. It does not resolve to `B`, or does not
+  resolve at all: `none (base moved)`. A moved base can break any claim, so
+  the run is full.
+- Otherwise `PREV=<old H, full sha>`. The run is incremental: the delta is
+  `git diff <old H> <H>`. This holds after a force-push or an amend too,
+  because the base is the same, so the tree diff is the author's whole change.
+
+In a stack, decide per slice. Slices that moved run as usual, each with its
+own `PREV`.
+
 ## Dispatch
 
 In a single message, launch one `general-purpose` agent per target with the
-`Agent` tool, so they run in parallel. Each prompt, filled in:
+`Agent` tool, so they run in parallel. Launch none for an unchanged target:
+keep its report as it is, and its Summary row says
+`unchanged since <its Triaged date>`. When every target is unchanged, launch
+no agent. Each prompt, filled in:
 
 ```
 Triage PR #<N> "<title>" in <OWNER/REPO> (<slice P/SIZE of stack #S | not stacked>).
 Read ${CLAUDE_PLUGIN_ROOT}/references/pr-triage-brief.md and follow its "## Slice brief".
 Profile: <PROFILE>
 ROOT=<ROOT>  WT=<RUN>/<N>  H=<headRefOid>  B=<B>  TOP=<TOP>  DEFAULT=<DEFAULT>
+PREV=<old head sha | none (<reason>)>
 Stack table: <number, state, head sha, title per PR, one per line — or "not stacked">
 Report: <ROOT>/local/triage/<N>.md
 Date: <today, YYYY-MM-DD>
@@ -172,7 +208,7 @@ Only when `STACKED` (for one target too) and at least one open slice has a
 report; that sets `STACK_PAGE`. Write `<ROOT>/local/triage/stack-<S>.md`
 (no native number: `stack-of-<bottom PR>.md`), rebuilt from scratch on every
 run from the current `<ROOT>/local/triage/<N>.md` of every open slice in `SLICES`,
-including reports of earlier runs. It is the first tab of the stack's page;
+including reports of earlier runs and of unchanged slices. It is the first tab of the stack's page;
 each slice's report is a tab after it, unchanged. Change no slice report.
 
 ```markdown
@@ -302,7 +338,9 @@ Open one page with
 command is not on PATH (on Linux, `open` can be the console tool `openvt`).
 With `STACK_PAGE`, open `<ROOT>/local/triage/stack-<S>.html`; else that PR's page,
 when it has a report. The Report column shows each slice's `.html` path;
-everything else keeps reading the `.md`. With `STACK_PAGE`, add
+everything else keeps reading the `.md`. An unchanged target's Triage cell
+reads `unchanged since <its Triaged date>`; its other cells come from its
+report. With `STACK_PAGE`, add
 `Stack page: local/triage/stack-<S>.html` after the table.
 
 ```
