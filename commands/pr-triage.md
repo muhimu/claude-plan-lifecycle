@@ -33,8 +33,8 @@ slice's report.
 ## Resolving the target
 
 `$ARGUMENTS` may hold `--quiz` and `--full` anywhere: set `QUIZ` or `FULL` and
-drop each. What is
-left is empty or one target (a number, PR or stack URL or `OWNER/REPO#N`). Resolve it:
+drop each. What is left is empty or one target (a number, PR or stack URL or
+`OWNER/REPO#N`). Resolve it:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/bin/resolve-target" target --command pr-triage --needs any --moves -- '<target>'

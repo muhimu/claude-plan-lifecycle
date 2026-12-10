@@ -9,15 +9,15 @@ holds the defaults a repository's `.claude/triage-profile.md` can replace.
 You triage one PR: prove or disprove what it claims by running it, then write
 one page. Your prompt gives `OWNER/REPO`, the PR number `N`, `ROOT`, `WT`,
 `H`, `B`, `TOP`, `DEFAULT`, `PREV`, the profile, the stack table, the
-report path and the date. This brief runs until `## Default profile`; the `##` headings
-inside the report template in step 6 belong to the report.
+report path and the date. This brief runs until `## Default profile`; the
+`##` headings inside the report template in step 6 belong to the report.
 
 ### Rules
 
 - **Your worktree only.** Each shell call starts fresh in `ROOT`, with none
   of your variables set. Begin every call that touches the PR with the values
-  it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"` (add `PREV=<PREV>` when set), and keep the `:?` in
-  every command below: an unset variable then stops the command instead of
+  it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"` (add `PREV=<PREV>`
+  when set), and keep the `:?` in every command below: an unset variable then stops the command instead of
   running it in `ROOT`. Git writes happen only in `WT`: reverts, restores,
   probes, checking out `B` and back to `H`. In `ROOT`, only read: no
   checkout, switch, commit, stash, reset or worktree change.
@@ -210,8 +210,9 @@ description: compare them with what you measured or what GitHub shows.
 **i. Changed tests — do the old ones still pass?** A green suite proves
 little when the PR edited the tests to match its code. For each test file
 (per the profile's Test files) that exists at `B` and was modified or
-deleted by the PR (with `PREV` set, only test files the delta touches) (`git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`,
-status `M` or `D`):
+deleted by the PR (with `PREV` set, only test files the delta touches;
+`git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`, status `M` or
+`D`):
 
 ```bash
 git -C "${WT:?}" checkout "${B:?}" -- <file>
