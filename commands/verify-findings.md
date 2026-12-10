@@ -81,7 +81,8 @@ trunk.
   (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`), and, if
   the branch has an open PR, its review threads
   (`gh api repos/OWNER/REPO/pulls/<its number>/comments --paginate`).
-  `<BLAME>`: `git blame -L <line>,<line> -- <path>`. `<TRUNK>`: `<base sha>`.
+  `<BLAME>`: `git blame -L <line>,<line> -- <path>`. A line that it shows as
+  not committed yet belongs to this change. `<TRUNK>`: `<base sha>`.
 - **PR** — `<TARGET>`: PR #<N>. `<CODE>`: `git show <sha>:<path>`. `<DIFF>`:
   `gh pr diff <N>`. `<DECISIONS>`: the PR body (`gh pr view <N> --json body`),
   and the repo's ADRs (e.g. `docs/adr/`), CLAUDE.md files and root `REVIEW.md`
