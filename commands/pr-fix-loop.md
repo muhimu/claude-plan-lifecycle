@@ -24,7 +24,9 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   through every round; a later comment restating it joins that line. This overrides
   the restatement rule below. Every
   Pre-existing row is held too, whatever its recommended route, because no
-  route is taken without me: no code change, no reply. Held rows are left
+  route is taken without me: no code change, no reply. A later comment
+  restating a held Pre-existing row joins that row, with no reply. This too
+  overrides the restatement rule below. Held rows are left
   out of the clean/stop judgment, so a round with only pre-existing and nit
   findings is clean. The final summary repeats the full list of held rows,
   each Pre-existing row with its recommended route, and every
@@ -71,7 +73,9 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   - no new review has appeared, or a review run is still not completed, 30+
     minutes after a push (workflow likely
     missing or stuck — report what you observed).
-  When round 3 ends with substantive findings still open, do not only say
+  After round 3's push, wait for its review once more, as between rounds.
+  Verify the new feedback as pr-fix's Step 2 says, but do not fix it or
+  reply to it. When substantive findings are still open, do not only say
   that the cap was hit. List the open findings. When they sit in one area
   or are one class of defect, say that the approach there may be the
   problem, and name the area.
