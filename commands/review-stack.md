@@ -218,8 +218,9 @@ Unverified:
 The table has the confirmed and plausible findings of kind `bug`. The nits
 are one count, since most are dropped unread. The `pre-existing` findings
 are one count too. The built-in `/code-review` already leaves most of them
-out. Under `NITS` they are
-table rows too (`plausible, nit`) and the count line goes. `No findings.` for
+out. Under `NITS` the nits are
+table rows too (`plausible, nit`) and the `Nits:` line goes. The
+pre-existing findings stay one count. `No findings.` for
 a clean slice; leave out the table, `Nits:`, `Pre-existing:`, `Rejected:` and `Unverified:`
 when empty. Keep
 each review's own ranking (most severe first) and its one-line summaries; the
