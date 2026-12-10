@@ -152,7 +152,7 @@ git -C "${WT:?}" status --porcelain     # must print nothing
 - It passes otherwise: the test pins nothing the PR changed — it checks
   values it built itself, or code that was already there. That is a finding.
 
-**c. Fix commits — does the test fail without the fix?** For each commit
+**c. Fix commits — does the test fail without the fix?** Check each commit
 that changes non-test code and claims a fix (test and non-test paths per the
 profile's Test files). With `PREV` set, only the commits in
 `git -C "${WT:?}" log --format=%h "${PREV:?}..${H:?}"`. After a force-push
