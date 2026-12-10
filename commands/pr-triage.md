@@ -143,8 +143,9 @@ changed. First match wins:
 - `<ROOT>/local/triage/<N>.md` does not exist, or its third line has no
   `head <8>, base <name> at <8>`: `none (no earlier report)`. That line gives
   the old head and old base, 8 characters each, and the `Triaged <date>`.
-- Expand the old head to a commit. One gone from this clone may still be on
-  GitHub:
+- Expand the old head to a commit. Run these in `ROOT`, the target's
+  checkout, with the target's `OWNER/REPO`. One gone from this clone may
+  still be on GitHub:
 
   ```bash
   git rev-parse --verify -q <8>^{commit}
@@ -153,11 +154,13 @@ changed. First match wins:
   ```
 
   It does not resolve: `none (old head gone)`.
-- The old head is `H`: the report already describes this head. This target is
-  **unchanged**. Launch no agent for it (see Dispatch).
-- Expand the old base the same way. It does not resolve to `B`, or does not
-  resolve at all: `none (base moved)`. A moved base can break any claim, so
-  the run is full.
+- Expand the old base to a full sha the same way, and compare it with this
+  run's `B`. It differs, or does not resolve at all: `none (base moved)`. A
+  moved base can break any claim, so the run is full. This holds for a
+  same-head slice too: a lower slice may have moved without this one being
+  restacked.
+- The old head is `H`: the report already describes this head and base. This
+  target is **unchanged**. Launch no agent for it (see Dispatch).
 - Otherwise `PREV=<old H, full sha>`. The run is incremental: the delta is
   `git diff <old H> <H>`. This holds after a force-push or an amend too,
   because the base is the same, so the tree diff is the author's whole change.
