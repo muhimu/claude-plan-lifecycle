@@ -1,5 +1,5 @@
 ---
-description: Run /pr-fix in an autonomous loop — apply fixes, push, wait for the automated review workflow to post a new review, repeat until the review is clean or the round cap is hit. Accepts a PR or stack number or URL.
+description: Run /pr-fix in an autonomous loop — apply fixes, push, wait for the automated review workflow to post a new review, repeat until the review is clean or 3 rounds have run. Accepts a PR or stack number or URL.
 argument-hint: "[PR or stack number or URL — optional, auto-detects from the current branch or this session's PRs] [free-text guidance, passed through to pr-fix]"
 ---
 
@@ -56,17 +56,21 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   `#<M>: <one line on what it reports> — run /plan-lifecycle:pr-fix <M>` and leave it out of the
   clean/stop judgment.
 - Automated reviewers almost always find *something* — before classifying, judge
-  whether the new feedback is substantive at all. Raise the bar each round: by
-  round 3+, only clear correctness, security, or data-loss issues count as
+  whether the new feedback is substantive at all. Raise the bar each round: from
+  round 2, only clear correctness, security, or data-loss issues count as
   actionable; taste-level nits, restatements of earlier feedback, and
   churn-for-churn's-sake get a drafted pushback reply instead of a code change.
 - Track the round number across iterations. Stop the loop and notify me when:
   - a round produces no substantive actionable items (review is effectively
     clean — nit-only rounds count as clean), or
-  - 5 rounds have completed, or
+  - 3 rounds have completed, or
   - no new review has appeared, or a review run is still not completed, 30+
     minutes after a push (workflow likely
     missing or stuck — report what you observed).
+  When round 3 ends with substantive findings still open, do not only say
+  that the cap was hit. List the open findings. When they sit in one area
+  or are one class of defect, say that the approach there may be the
+  problem, and name the area.
 ```
 
 While waiting for the review workflow, pace wakeups to how long the workflow usually takes to run — don't poll every minute.

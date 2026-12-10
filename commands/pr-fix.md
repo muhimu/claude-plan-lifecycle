@@ -253,6 +253,12 @@ for the Pre-existing rows routed inline. Group commits by logical area, not one-
   A test that passes without the fix does not cover it; rewrite it. A
   test-only item (the reviewer asked for coverage of code that is already
   right) has no fix to set aside: its test only has to pass.
+- Fix the whole class. Before you commit a fix, search the diff of the PR
+  that owns it (`gh pr diff <PR>`) for other instances of the same mistake,
+  and fix them in the same commit. Each added instance gets the same
+  fail-without-the-fix test rule as the first. Do not fix an instance
+  outside the PR's diff: list it in Step 5 as pre-existing, with a
+  recommended route.
 - Do not create branches. Commit to the currently checked-out PR branch.
 - Commit messages should describe the change, not reference the comment ID — comment IDs rot, code messages don't.
 
@@ -361,6 +367,7 @@ Format (one block per PR in stack mode, bottom-up):
 ### Addressed (code pushed)
 - <file:line> [<reviewer>]: <comment summary>
   → <what you changed, in one line>   (in #<M> when it landed in a lower slice)
+  → also fixed: <file:line>, …   (other instances of the same mistake, which no comment named)
   → Reply (<state>): "<short factual reply text>"
   → Verifier rejected it: <evidence>   (only for your own note fixed despite a REJECTED verdict)
 
