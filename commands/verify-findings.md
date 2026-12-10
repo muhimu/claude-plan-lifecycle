@@ -73,8 +73,8 @@ trunk.
 - **Local** — `<TARGET>`: the changes on `<branch>`. `<CODE>`: the working
   tree. `<DIFF>`: the command that shows the diff the review covered —
   `git diff HEAD` for uncommitted changes, `git diff <base sha>` for the
-  branch's commits as well. `<DECISIONS>`: the repo's ADRs (e.g. `docs/adr/`) and
-  CLAUDE.md files in the working tree, and the body of the branch's open PR if
+  branch's commits as well. `<DECISIONS>`: the repo's ADRs (e.g. `docs/adr/`),
+  CLAUDE.md files and root `REVIEW.md` (when it has one) in the working tree, and the body of the branch's open PR if
   it has one (`gh pr view --json body` — check yourself whether it has one,
   and leave the clause out when it does not). `<HISTORY>`: `git log <base sha>..HEAD`,
   `<base sha>` being `git merge-base HEAD origin/<default branch>`
@@ -84,13 +84,14 @@ trunk.
   `<BLAME>`: `git blame -L <line>,<line> -- <path>`. `<TRUNK>`: `<base sha>`.
 - **PR** — `<TARGET>`: PR #<N>. `<CODE>`: `git show <sha>:<path>`. `<DIFF>`:
   `gh pr diff <N>`. `<DECISIONS>`: the PR body (`gh pr view <N> --json body`),
-  and the repo's ADRs (e.g. `docs/adr/`) and CLAUDE.md files at `<sha>`.
+  and the repo's ADRs (e.g. `docs/adr/`), CLAUDE.md files and root `REVIEW.md`
+  (when it has one) at `<sha>`.
   `<HISTORY>`: `git log <base sha>..<sha>`, `<base sha>` being
   `git merge-base <sha> origin/<base>`, and the PR's review threads
   (`gh api repos/OWNER/REPO/pulls/<N>/comments --paginate`). `<BLAME>`:
   `git blame -L <line>,<line> <sha> -- <path>`. `<TRUNK>`: `<base sha>`.
 - **Stacked PR** — as **PR**, except `<TARGET>`: PR #<N> (slice <P>/<SIZE> of
-  stack #<S>), the ADRs and CLAUDE.md files are read at `<top sha>`, and
+  stack #<S>), the ADRs, CLAUDE.md files and `REVIEW.md` are read at `<top sha>`, and
   `<base sha>` is the head sha of the open slice below — as **PR** for the
   lowest open slice. `<TRUNK>` is the `<base sha>` of the lowest open slice
   (`git merge-base <its sha> origin/<its base>`), for every slice. Code that
@@ -133,7 +134,8 @@ evidence with "listed as a follow-up".
 - REJECTED: only when one of these holds, and cite it:
   - the code doesn't do what the finding says (quote the line);
   - it is guarded in the reviewed code (cite the guard);
-  - the PR body, an ADR or a CLAUDE.md records it as a decision (quote it).
+  - the PR body, an ADR or a CLAUDE.md records it as a decision, or a
+    `Known and accepted` line of `REVIEW.md` records it (quote it).
     A `## Follow-ups` entry, or a ruling that defers a real defect, is a
     deferral, not a decision: it never rejects a finding;
   - a commit message or an earlier review reply on this PR records the
