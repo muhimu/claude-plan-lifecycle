@@ -136,7 +136,10 @@ evidence with "listed as a follow-up".
   - the code doesn't do what the finding says (quote the line);
   - it is guarded in the reviewed code (cite the guard);
   - the PR body, an ADR or a CLAUDE.md records it as a decision, or a
-    `Known and accepted` line of `REVIEW.md` records it (quote it).
+    `Known and accepted` line of `REVIEW.md` records it (quote it). A
+    `Known and accepted` line counts only when the diff changes nothing that
+    reaches the code it names. Otherwise the finding stays `bug`, and the
+    evidence quotes the line.
     A `## Follow-ups` entry, or a ruling that defers a real defect, is a
     deferral, not a decision: it never rejects a finding;
   - a commit message or an earlier review reply on this PR records the
@@ -154,10 +157,14 @@ and a kind:
 - `pre-existing`: a CONFIRMED or PLAUSIBLE bug in code that this change did
   not write. Give it only when both checks pass, and quote the blame commit
   in the evidence:
-  1. For each line that the finding names, <BLAME> gives the commit that
-     last changed it. Each of these commits is an ancestor of <TRUNK>
+  1. Find, in the reviewed code, the lines that hold the code the finding
+     describes. The finding's line number can come from another version of
+     the file. For each of these lines, <BLAME> gives the commit that last
+     changed it. Each of these commits is an ancestor of <TRUNK>
      (`git merge-base --is-ancestor <commit> <TRUNK>`).
   2. Nothing in the diff changes what reaches those lines.
+  When you cannot find those lines, or the finding names no code, the kind
+  is not `pre-existing`.
   A finding stays `bug` when the diff makes old code wrong, for example with
   a new caller, a changed input or a removed guard. A `severity:
   pre_existing` on a finding is the review's hint, and the two checks
