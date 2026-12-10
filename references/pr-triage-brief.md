@@ -107,12 +107,15 @@ With `PREV` set, re-prove only these claims:
 - every new claim;
 - every old row whose evidence (the test, the code it covers, the probe's
   target) is in a touched file;
-- every old row behind a finding of the previous report (step 4).
+- every old row behind a finding of the previous report (step 4);
+- every row proved by a command the PR names (3a), and every fact measured
+  from such a command (3h). These take their Result from this run's output
+  and are never carried.
 
-Also run the test commands the PR names (3a) once, whatever the delta
-touches. When it names none, run the profile's test command. This run is the
-safety net for the carried rows. An old row whose test fails in it is
-re-proved, not carried. Every other old row is carried (step 6). 3b, 3c and
+Also run every command the PR names (3a) once, whatever the delta touches:
+tests, lint, build and coverage. When it names no test command, also run the
+profile's test command. This run is the safety net for the carried rows. An
+old row whose test fails in it is re-proved, not carried. Every other old row is carried (step 6). 3b, 3c and
 3j are scoped to the delta, as each says.
 
 **a. Named commands.** Run each test, lint, build or coverage command the
