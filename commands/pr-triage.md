@@ -308,8 +308,9 @@ Reply with one line per question. For a gap, explain the point in a sentence
 or two and give the `file:line` to read. Do not ask again.
 
 **Write** the section into `local/triage/<N>.md`, right before
-`## Checked / Not checked` (at the end when there is none). Change no other
-line. The Summary renders it with the rest.
+`## Checked / Not checked` (at the end when there is none). When an unchanged
+target's kept report already has an `## Owner check` section, replace it; do
+not add a second. Change no other line. The Summary renders it with the rest.
 
 ```markdown
 ## Owner check
