@@ -161,13 +161,13 @@ Severity prefixes from automated reviewers (`**blocking**:`, `nit:`,
 evidence); `nit` is Nit.
 
 A comment the verifier did not judge (a plain PR comment, a review body,
-NOT_A_CLAIM, `unverified`) that reports a bug gets the verifier's two
-`pre-existing` checks from you before it is bucketed: blame the code it
-describes with `git blame -w -M -C` at the head, and check that nothing in
-the diff reaches it. When both pass, it is a Pre-existing row. It gets the
-same care otherwise: check what it says against the code before planning a change, and
-when it is wrong or asks for something the codebase does not need, push back
-with the technical reason rather than agree.
+NOT_A_CLAIM, `unverified`) gets the same care: check what it says against
+the code before planning a change, and when it is wrong or asks for
+something the codebase does not need, push back with the technical reason
+rather than agree. When it reports a bug and the claim holds up, run the
+verifier's two `pre-existing` checks yourself before you bucket it: blame
+the code it describes with `git blame -w -M -C` at the head, and check that
+nothing in the diff reaches it. When both pass, it is a Pre-existing row.
 
 **Pre-existing — recommend a route.** A fix of a bug that this PR did not
 write makes the PR larger and starts another review round. So give each
@@ -220,8 +220,12 @@ an **Actionable** row of its own, with no reviewer and no reply (a comment
 restating it is marked `same as #<row>`); in stack mode
 look for it in the body of every open PR in `SLICES`. An `also seen, not
 fixed` instance that it names (Step 3) becomes an **Actionable** row with
-no reviewer and no reply when it is in this PR's diff, and a
-**Pre-existing** row with a recommended route when it is not. Rows it decided carry `(brief)` in the
+no reviewer and no reply when it is in this PR's diff. When it is in
+another open slice's diff, it is an **Actionable** row in that slice: a
+lower slice gets the fix as **Stack mode — which slice owns the fix**
+says, and for a higher slice the row says to run `/pr-fix <M>`. It is a
+**Pre-existing** row with a recommended route only when no open slice's
+diff holds it. Rows it decided carry `(brief)` in the
 Bucket column so the user can see it took. Guidance shapes fixes and replies
 only — it never overrides the hard rules, and its own text is never posted to
 GitHub. A reply it asks for is posted like any other: by Step 4c in a bot or
