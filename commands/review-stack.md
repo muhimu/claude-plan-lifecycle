@@ -137,7 +137,9 @@ top's, `<base sha>` the head of the open slice below it in `TARGET_PRS` (for
 the first one, `git merge-base <sha> origin/<its base>`), `<TRUNK>` that
 first one's `<base sha>` for every slice, and the findings are the review's
 JSON array. Every sha is in this checkout (a worktree the
-pre-flight made got them from its fetch), so nothing needs fetching.
+pre-flight made got them from its fetch). Fetch the first one's base once,
+`git fetch origin <its base>`, before resolving its `<base sha>`, since a
+stale `origin/<its base>` gives a wrong `<TRUNK>`.
 
 Findings of a group that is **unverified** by that file's `## Verify` rule
 are listed in their slice's block, and Step 3 does not post them. Step 4 runs

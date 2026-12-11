@@ -49,12 +49,15 @@ Resolve `OWNER/REPO` once: `gh repo view --json nameWithOwner -q .nameWithOwner`
   which prints JSON: `stacked`, `stack_num`, and `slices` (bottom first, each
   with `number`, `state`, `head`, `sha`) as `STACKED`, `<S>` and `SLICES`
   (`status` `stop` → stop with its `message`). Fetch the head so its code can be read without a
-  checkout: `git fetch origin pull/<N>/head`.
+  checkout, and its base so `<base sha>` is current:
+  `git fetch origin pull/<N>/head <baseRefName>`.
   - `STACKED` false → the **PR** row below.
   - otherwise → the **Stacked PR** row. Record `<N>`'s position in `SLICES`
     as `P/SIZE`. The slices above are the
     open PRs after it; the top is the last open PR, and `<top sha>` its head.
-    Fetch it too: `git fetch origin pull/<top>/head`.
+    Fetch it too: `git fetch origin pull/<top>/head`. Before resolving
+    `<TRUNK>`, fetch the lowest open slice's head and base:
+    `git fetch origin pull/<lowest>/head <its base>`.
 - **Anything else** (the current diff, a branch, a path) → the **Local** row.
 
 ## Verifier prompt
@@ -81,7 +84,7 @@ trunk.
   (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`), and, if
   the branch has an open PR, its review threads
   (`gh api repos/OWNER/REPO/pulls/<its number>/comments --paginate`).
-  `<BLAME>`: `git blame -L <line>,<line> -- <path>`. A line that it shows as
+  `<BLAME>`: `git blame -w -M -C -L <line>,<line> -- <path>`. A line that it shows as
   not committed yet belongs to this change. `<TRUNK>`: `<base sha>`.
 - **PR** — `<TARGET>`: PR #<N>. `<CODE>`: `git show <sha>:<path>`. `<DIFF>`:
   `gh pr diff <N>`. `<DECISIONS>`: the PR body (`gh pr view <N> --json body`),
@@ -90,7 +93,7 @@ trunk.
   `<HISTORY>`: `git log <base sha>..<sha>`, `<base sha>` being
   `git merge-base <sha> origin/<base>`, and the PR's review threads
   (`gh api repos/OWNER/REPO/pulls/<N>/comments --paginate`). `<BLAME>`:
-  `git blame -L <line>,<line> <sha> -- <path>`. `<TRUNK>`: `<base sha>`.
+  `git blame -w -M -C -L <line>,<line> <sha> -- <path>`. `<TRUNK>`: `<base sha>`.
 - **Stacked PR** — as **PR**, except `<TARGET>`: PR #<N> (slice <P>/<SIZE> of
   stack #<S>), the ADRs, CLAUDE.md files and `REVIEW.md` are read at `<top sha>`, and
   `<base sha>` is the head sha of the open slice below — as **PR** for the
