@@ -164,8 +164,13 @@ and a kind:
      describes. The finding's line number can come from another version of
      the file. For each of these lines, <BLAME> gives the commit that last
      changed it. Each of these commits is an ancestor of <TRUNK>
-     (`git merge-base --is-ancestor <commit> <TRUNK>`).
+     (`git merge-base --is-ancestor <commit> <TRUNK>`). None of these lines
+     is a line that the diff adds, unless the diff also removes the same
+     text (a pure move or re-indent).
   2. Nothing in the diff changes what reaches those lines.
+  (stack) For check 2 and for a `Known and accepted` line, read the diff
+  of the stack up to this slice: `git diff <TRUNK> <sha>`. A lower slice
+  can make old code wrong too.
   When you cannot find those lines, or the finding names no code, the kind
   is not `pre-existing`.
   A finding stays `bug` when the diff makes old code wrong, for example with
