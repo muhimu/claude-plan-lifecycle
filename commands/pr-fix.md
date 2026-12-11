@@ -138,7 +138,7 @@ verdicts seed the buckets:
 | NOT_A_CLAIM | Classify it as below |
 
 A verdict, and its kind, overrides a reviewer's `**blocking**:` prefix; a `nit:` prefix
-still makes the item a Nit. Comments of a group that is unverified by that
+still makes the item a Nit, except that kind `pre-existing` wins over it. Comments of a group that is unverified by that
 file's `## Verify` rule are classified as below, their rows marked
 `unverified`.
 
@@ -160,8 +160,12 @@ Severity prefixes from automated reviewers (`**blocking**:`, `nit:`,
 `blocking` is Actionable unless you find it wrong (then Pushback, with the
 evidence); `nit` is Nit.
 
-A comment the verifier did not judge (NOT_A_CLAIM, `unverified`) gets the
-same care: check what it says against the code before planning a change, and
+A comment the verifier did not judge (a plain PR comment, a review body,
+NOT_A_CLAIM, `unverified`) that reports a bug gets the verifier's two
+`pre-existing` checks from you before it is bucketed: blame the code it
+describes with `git blame -w -M -C` at the head, and check that nothing in
+the diff reaches it. When both pass, it is a Pre-existing row. It gets the
+same care otherwise: check what it says against the code before planning a change, and
 when it is wrong or asks for something the codebase does not need, push back
 with the technical reason rather than agree.
 
@@ -214,7 +218,10 @@ and mark the other row `same as #<row>`.
 fix, a reply the user wants drafted. A `## Follow-ups` entry it names becomes
 an **Actionable** row of its own, with no reviewer and no reply (a comment
 restating it is marked `same as #<row>`); in stack mode
-look for it in the body of every open PR in `SLICES`. Rows it decided carry `(brief)` in the
+look for it in the body of every open PR in `SLICES`. An `also seen, not
+fixed` instance that it names (Step 3) becomes an **Actionable** row with
+no reviewer and no reply when it is in this PR's diff, and a
+**Pre-existing** row with a recommended route when it is not. Rows it decided carry `(brief)` in the
 Bucket column so the user can see it took. Guidance shapes fixes and replies
 only — it never overrides the hard rules, and its own text is never posted to
 GitHub. A reply it asks for is posted like any other: by Step 4c in a bot or
@@ -253,15 +260,20 @@ for the Pre-existing rows routed inline. Group commits by logical area, not one-
   A test that passes without the fix does not cover it; rewrite it. A
   test-only item (the reviewer asked for coverage of code that is already
   right) has no fix to set aside: its test only has to pass.
-- Fix the whole class. Before you commit a fix, search the diff of the PR
-  that owns it (`gh pr diff <PR>`) for other instances of the same mistake,
-  and fix them in the same commit. Each added instance gets the same
-  fail-without-the-fix test rule as the first. Do not fix an instance
-  outside the PR's diff. The search runs after the approval step, so no
+- Fix the whole class. Before you commit a fix, search for other
+  instances of the same mistake in the files that the diff of the owning
+  PR touches (`gh pr diff <PR>`), and in stack mode also in the diff of
+  every other open slice. Fix the instances inside the owning PR's diff in
+  the same commit. Each added instance gets the same fail-without-the-fix
+  test rule as the first. Do not fix an instance that another plan row
+  covers (a Pushback, a redirected or a held row): list it under that row.
+  In stack mode, read each instance at the tip of the stack first, as
+  **Stack mode — check the tip** says. When a higher slice already changed
+  it, do not fix it. Do not fix an instance outside the PR's diff. The search runs after the approval step, so no
   route can be approved for it in this run. List it in Step 5 under the
   row that found it, as `also seen, not fixed: <file:line>` (with
-  `in #<M>` when it is in another open slice's diff). The user names it in
-  the guidance of the next `/pr-fix`.
+  `in #<M>` when it is in another open slice's diff, or a higher slice
+  changed it). The user names it in the guidance of the next `/pr-fix`.
 - Do not create branches. Commit to the currently checked-out PR branch.
 - Commit messages should describe the change, not reference the comment ID — comment IDs rot, code messages don't.
 
