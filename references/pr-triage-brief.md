@@ -430,11 +430,11 @@ Every revert and probe was undone; the worktree was clean at the end.
   `(carried from <PREV, 8 chars>)` after it, in place of any older carried
   mark. The Result still starts with its outcome word, and Totals count it
   by that word. Old For a human decisions, Checked lines and Not checked
-  items whose files the delta does not touch are carried as they were,
-  except lines this run writes again (3i, 3j) and lines from the stack-top
-  pass ("fixed above in #M", "decision moves to #M", "not judged at the
-  stack top", "could not run at the stack top"): step 4 writes those again
-  at the current `TOP`. `<d>`
+  items whose files the delta does not touch are carried as they were. Two
+  kinds are never carried, because this run writes them again: lines from
+  3i and 3j, and lines from the stack-top pass ("fixed above in #M",
+  "decision moves to #M", "not judged at the stack top", "could not run at
+  the stack top"), which step 4 writes at the current `TOP`. `<d>`
   is the number of touched files, `<p>` the rows proved in this run.
   Without `PREV`, leave out the `, <c> carried from …` clause of Totals.
 - Plain words and short sentences. Name the file, the function, the value.
