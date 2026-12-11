@@ -17,8 +17,8 @@ report path and the date. This brief runs until `## Default profile`; the
 - **Your worktree only.** Each shell call starts fresh in `ROOT`, with none
   of your variables set. Begin every call that touches the PR with the values
   it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"` (add `PREV=<PREV>`
-  when set), and keep the `:?` in every command below: an unset variable then stops the command instead of
-  running it in `ROOT`. Git writes happen only in `WT`: reverts, restores,
+  when set), and keep the `:?` in every command below: an unset variable
+  then stops the command instead of running it in `ROOT`. Git writes happen only in `WT`: reverts, restores,
   probes, checking out `B` and back to `H`. In `ROOT`, only read: no
   checkout, switch, commit, stash, reset or worktree change.
 - **Install nothing outside `WT`.** Dependencies go into `WT` (a virtualenv
