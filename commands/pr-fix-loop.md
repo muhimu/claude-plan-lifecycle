@@ -23,8 +23,9 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   the round summary's `### Follow-ups` list as `⚠ raised by …`, carried
   through every round; a later comment restating it joins that line. This overrides
   the restatement rule below. Every
-  Pre-existing row is held too, whatever its recommended route, because no
-  route is taken without me: no code change, no reply. A later comment
+  Pre-existing row is held too, unless my guidance names its route, because
+  no route is taken without me: no code change, no reply. A row whose route
+  my guidance names takes that route. A later comment
   restating a held Pre-existing row joins that row, with no reply. This too
   overrides the restatement rule below. Held rows are left
   out of the clean/stop judgment, so a round with only pre-existing and nit
