@@ -68,7 +68,8 @@ Read the diff (`git -C "${WT:?}" diff "${B:?}" "${H:?}"`) and write the Summary:
 change does and how, in two to five sentences or short bullets.
 
 With `PREV` set, also list the touched files
-(`git -C "${WT:?}" diff --name-only "${PREV:?}" "${H:?}"`) and read the whole
+(`git -C "${WT:?}" diff --name-only --no-renames "${PREV:?}" "${H:?}"`;
+`--no-renames` lists both paths of a renamed file) and read the whole
 previous report: its ledger, Findings, For a human, Checked and Not checked.
 
 Run the profile's Setup in `WT` once.
@@ -389,7 +390,6 @@ PR [#<N>](<url>) "<title>" (<slice P/SIZE of stack #S | not stacked>), head <H, 
 | <claim> (<source>) | <the command, test, revert or probe> | <result, and what was measured> |
 
 Totals: <r> reproduced (<q> with a qualifier), <f> failed, <n> not reproducible here<, <c> carried from <PREV, 8 chars>>.
-The `, <c> carried from …` clause appears only with `PREV` set.
 Every revert and probe was undone; the worktree was clean at the end.
 
 ## Findings
@@ -422,6 +422,7 @@ Every revert and probe was undone; the worktree was clean at the end.
   by that word. Old For a human decisions, Checked lines and Not checked
   items whose files the delta does not touch are carried as they were. `<d>`
   is the number of touched files, `<p>` the rows proved in this run.
+  Without `PREV`, leave out the `, <c> carried from …` clause of Totals.
 - Plain words and short sentences. Name the file, the function, the value.
   No praise, no emoji, no retelling of the diff. Say "plausible" for
   anything you did not run.
