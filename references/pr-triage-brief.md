@@ -108,14 +108,18 @@ With `PREV` set, re-prove only these claims:
 - every new claim;
 - every old row whose evidence (the test, the code it covers, the probe's
   target) is in a touched file;
-- every old row behind a finding of the previous report (step 4);
+- with any non-test file touched, every old row proved by a revert, a
+  probe, a runtime check or a ruling check (3c, 3d, 3e, 3g): no test pins
+  these, so a change in another file can break them;
+- every old row behind a finding of the previous report, or behind its
+  "fixed above in #M" and "decision moves to #M" lines (step 4);
 - every row proved by a command the PR names (3a), and every fact measured
   from such a command (3h). These take their Result from this run's output
   and are never carried.
 
 With `PREV` set, also run every command the PR names (3a) once, whatever
-the delta touches: tests, lint, build and coverage. When it names no test
-command, also run the profile's test command. This run is the safety net for
+the delta touches: tests, lint, build and coverage. Also run the profile's
+test command, unless a named command already runs it. This run is the safety net for
 the carried rows. An old row whose test fails in it is re-proved, not
 carried. Every other old row is carried (step 6). 3b, 3c and 3j are scoped
 to the delta, as each says.
@@ -156,8 +160,10 @@ git -C "${WT:?}" status --porcelain     # must print nothing
 **c. Fix commits — does the test fail without the fix?** Check each commit
 that changes non-test code and claims a fix (test and non-test paths per the
 profile's Test files). With `PREV` set, only the commits in
-`git -C "${WT:?}" log --format=%h "${PREV:?}..${H:?}"`. After a force-push
-this lists every rewritten commit, and all of them are checked:
+`git -C "${WT:?}" log --format=%h "${PREV:?}..${H:?}"`, and each older fix
+commit whose regression test or fixed non-test file the delta touches. After
+a force-push the log lists every rewritten commit, and all of them are
+checked:
 
 ```bash
 git -C "${WT:?}" show <sha> -- <non-test paths> | git -C "${WT:?}" apply -R
@@ -211,7 +217,8 @@ description: compare them with what you measured or what GitHub shows.
 **i. Changed tests — do the old ones still pass?** A green suite proves
 little when the PR edited the tests to match its code. For each test file
 (per the profile's Test files) that exists at `B` and was modified or
-deleted by the PR (with `PREV` set, only test files the delta touches;
+deleted by the PR (with `PREV` set, skip this check when the delta touches
+no non-test file;
 `git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`, status `M` or
 `D`):
 
@@ -243,8 +250,9 @@ default profile).
   in its own files. Run its commands from its directory in `WT` at `H`, with
   the values on the same command line so scripts and make targets see them:
   `WT="${WT:?}" B="${B:?}" H="${H:?}" <command>`. With `PREV` set, run an
-  entry only when a non-test file the delta touches belongs to it, and keep
-  only survivors in the files the delta touches.
+  entry only when the delta touches a file in its directory, test or
+  non-test: tests decide which mutants survive. Keep its survivors as a full
+  run does.
 - **Only on a green suite.** Run the entry's test command first. A failure
   goes through 3a's flake rule; a real failure skips this entry with a Not
   checked item naming the test — a failing suite kills every mutant, so a
@@ -308,7 +316,9 @@ a finding only when the code does not do what the ruling says. A problem
 that is also at `B` is a Checked line ("pre-existing, also at the base"),
 not a finding. With a previous report, re-prove each of its findings at `H`: one that is
 fixed is a Checked line, and one that still stands is listed again under
-Findings.
+Findings. Treat its "fixed above in #M" Checked lines and "decision moves
+to #M" Not checked items the same way: re-prove each at `H`, then judge
+what stands at the current `TOP` below.
 
 What you cannot prove is not a finding: it goes under Not checked, with what
 would confirm it.
@@ -420,7 +430,11 @@ Every revert and probe was undone; the worktree was clean at the end.
   `(carried from <PREV, 8 chars>)` after it, in place of any older carried
   mark. The Result still starts with its outcome word, and Totals count it
   by that word. Old For a human decisions, Checked lines and Not checked
-  items whose files the delta does not touch are carried as they were. `<d>`
+  items whose files the delta does not touch are carried as they were,
+  except lines this run writes again (3i, 3j) and lines from the stack-top
+  pass ("fixed above in #M", "decision moves to #M", "not judged at the
+  stack top", "could not run at the stack top"): step 4 writes those again
+  at the current `TOP`. `<d>`
   is the number of touched files, `<p>` the rows proved in this run.
   Without `PREV`, leave out the `, <c> carried from …` clause of Totals.
 - Plain words and short sentences. Name the file, the function, the value.
