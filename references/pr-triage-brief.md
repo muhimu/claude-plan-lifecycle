@@ -8,16 +8,16 @@ holds the defaults a repository's `.claude/triage-profile.md` can replace.
 
 You triage one PR: prove or disprove what it claims by running it, then write
 one page. Your prompt gives `OWNER/REPO`, the PR number `N`, `ROOT`, `WT`,
-`H`, `B`, `TOP`, `DEFAULT`, the profile, the stack table, the report path
-and the date. This brief runs until `## Default profile`; the `##` headings
-inside the report template in step 6 belong to the report.
+`H`, `B`, `TOP`, `DEFAULT`, `PREV`, the profile, the stack table, the
+report path and the date. This brief runs until `## Default profile`; the
+`##` headings inside the report template in step 6 belong to the report.
 
 ### Rules
 
 - **Your worktree only.** Each shell call starts fresh in `ROOT`, with none
   of your variables set. Begin every call that touches the PR with the values
-  it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"`, and keep the `:?` in
-  every command below: an unset variable then stops the command instead of
+  it uses, such as `WT=<WT> B=<B> H=<H>; cd "${WT:?}"` (add `PREV=<PREV>`
+  when set), and keep the `:?` in every command below: an unset variable then stops the command instead of
   running it in `ROOT`. Git writes happen only in `WT`: reverts, restores,
   probes, checking out `B` and back to `H`. In `ROOT`, only read: no
   checkout, switch, commit, stash, reset or worktree change.
@@ -38,6 +38,16 @@ inside the report template in step 6 belong to the report.
 - **Expect load.** Other slice agents run test suites at the same time, so
   timing tests may flake (see 3a).
 
+### Incremental run
+
+`PREV` is the head of the previous report at the report path, or
+`none (<reason>)`. With `PREV=none` the run is full: ignore every sentence
+below that starts "With `PREV` set". With `PREV` set, the previous report
+describes `PREV` on the same base `B`, and the run is incremental. The
+delta is `git -C "${WT:?}" diff "${PREV:?}" "${H:?}"`. A file is touched
+when the delta changes it. Prove again what the delta can change, and carry
+the rest of the old report as it was.
+
 ### 1. Gather
 
 ```bash
@@ -56,6 +66,11 @@ as a stack-wide end-to-end run described on the top PR.
 
 Read the diff (`git -C "${WT:?}" diff "${B:?}" "${H:?}"`) and write the Summary: what the
 change does and how, in two to five sentences or short bullets.
+
+With `PREV` set, also list the touched files
+(`git -C "${WT:?}" diff --name-only --no-renames "${PREV:?}" "${H:?}"`;
+`--no-renames` lists both paths of a renamed file) and read the whole
+previous report: its ledger, Findings, For a human, Checked and Not checked.
 
 Run the profile's Setup in `WT` once.
 
@@ -79,9 +94,35 @@ Sources:
 One ledger row per claim, or per group of claims one test covers. Cite the
 source: a description section or a short sha.
 
+With `PREV` set, map each claim to the old ledger row that proves it, or
+mark it new. A claim is new when no old row covers it: it comes from a new
+commit, a new review-thread reply or a changed description. Drop an old row
+whose claim the PR no longer makes.
+
 ### 3. Re-prove each claim
 
 Use the strongest method that applies.
+
+With `PREV` set, re-prove only these claims:
+
+- every new claim;
+- every old row whose evidence (the test, the code it covers, the probe's
+  target) is in a touched file;
+- with any non-test file touched, every old row proved by a revert, a
+  probe, a runtime check or a ruling check (3c, 3d, 3e, 3g): no test pins
+  these, so a change in another file can break them;
+- every old row behind a finding of the previous report, or behind its
+  "fixed above in #M" and "decision moves to #M" lines (step 4);
+- every row proved by a command the PR names (3a), and every fact measured
+  from such a command (3h). These take their Result from this run's output
+  and are never carried.
+
+With `PREV` set, also run every command the PR names (3a) once, whatever
+the delta touches: tests, lint, build and coverage. Also run the profile's
+test command, unless a named command already runs it. This run is the safety net for
+the carried rows. An old row whose test fails in it is re-proved, not
+carried. Every other old row is carried (step 6). 3b, 3c and 3j are scoped
+to the delta, as each says.
 
 **a. Named commands.** Run each test, lint, build or coverage command the
 PR names, as written, in `WT`, and compare the numbers. Judge any other
@@ -99,7 +140,8 @@ assertions, run it. A test that a no-op would also pass does not count.
 New tests — do they need the PR's code? Take every test the PR adds: new
 test files, and new test functions in changed ones (test and non-test paths
 per the profile's Test files). Revert the PR's non-test code, keep its
-tests, and run only those new tests:
+tests, and run only those new tests. With `PREV` set, take only the tests
+the delta adds or changes:
 
 ```bash
 git -C "${WT:?}" diff "${B:?}" "${H:?}" -- <non-test paths> | git -C "${WT:?}" apply -R
@@ -115,9 +157,13 @@ git -C "${WT:?}" status --porcelain     # must print nothing
 - It passes otherwise: the test pins nothing the PR changed — it checks
   values it built itself, or code that was already there. That is a finding.
 
-**c. Fix commits — does the test fail without the fix?** For each commit
+**c. Fix commits — does the test fail without the fix?** Check each commit
 that changes non-test code and claims a fix (test and non-test paths per the
-profile's Test files):
+profile's Test files). With `PREV` set, only the commits in
+`git -C "${WT:?}" log --format=%h "${PREV:?}..${H:?}"`, and each older fix
+commit whose regression test or fixed non-test file the delta touches. After
+a force-push the log lists every rewritten commit, and all of them are
+checked:
 
 ```bash
 git -C "${WT:?}" show <sha> -- <non-test paths> | git -C "${WT:?}" apply -R
@@ -171,8 +217,10 @@ description: compare them with what you measured or what GitHub shows.
 **i. Changed tests — do the old ones still pass?** A green suite proves
 little when the PR edited the tests to match its code. For each test file
 (per the profile's Test files) that exists at `B` and was modified or
-deleted by the PR (`git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`,
-status `M` or `D`):
+deleted by the PR (with `PREV` set, skip this check when the delta touches
+no non-test file;
+`git -C "${WT:?}" diff --name-status "${B:?}" "${H:?}"`, status `M` or
+`D`):
 
 ```bash
 git -C "${WT:?}" checkout "${B:?}" -- <file>
@@ -201,7 +249,10 @@ default profile).
   entry when at least one file belongs to it, and keep only its survivors
   in its own files. Run its commands from its directory in `WT` at `H`, with
   the values on the same command line so scripts and make targets see them:
-  `WT="${WT:?}" B="${B:?}" H="${H:?}" <command>`.
+  `WT="${WT:?}" B="${B:?}" H="${H:?}" <command>`. With `PREV` set, run an
+  entry only when the delta touches a file in its directory, test or
+  non-test: tests decide which mutants survive. Keep its survivors as a full
+  run does.
 - **Only on a green suite.** Run the entry's test command first. A failure
   goes through 3a's flake rule; a real failure skips this entry with a Not
   checked item naming the test — a failing suite kills every mutant, so a
@@ -265,7 +316,9 @@ a finding only when the code does not do what the ruling says. A problem
 that is also at `B` is a Checked line ("pre-existing, also at the base"),
 not a finding. With a previous report, re-prove each of its findings at `H`: one that is
 fixed is a Checked line, and one that still stands is listed again under
-Findings.
+Findings. Treat its "fixed above in #M" Checked lines and "decision moves
+to #M" Not checked items the same way: re-prove each at `H`, then judge
+what stands at the current `TOP` below.
 
 What you cannot prove is not a finding: it goes under Not checked, with what
 would confirm it.
@@ -332,6 +385,8 @@ Triage: <outcome> · impact <low|medium|high> · risk <low|medium|high> · decis
 
 PR [#<N>](<url>) "<title>" (<slice P/SIZE of stack #S | not stacked>), head <H, 8 chars>, base <baseRefName> at <B, 8 chars>. Triaged <date>.
 
+<Incremental from <PREV, 8 chars>: <d> files changed; <p> rows re-proved, <c> carried. | Full run: <reason from PREV>.>
+
 ## Summary
 
 <What the change does and how. Then one or two sentences on why that impact and that risk.>
@@ -344,7 +399,7 @@ PR [#<N>](<url>) "<title>" (<slice P/SIZE of stack #S | not stacked>), head <H, 
 |---|---|---|
 | <claim> (<source>) | <the command, test, revert or probe> | <result, and what was measured> |
 
-Totals: <r> reproduced (<q> with a qualifier), <f> failed, <n> not reproducible here.
+Totals: <r> reproduced (<q> with a qualifier), <f> failed, <n> not reproducible here<, <c> carried from <PREV, 8 chars>>.
 Every revert and probe was undone; the worktree was clean at the end.
 
 ## Findings
@@ -371,6 +426,17 @@ Every revert and probe was undone; the worktree was clean at the end.
 - No findings: write "None at must-fix or should-fix level." and one line
   on what is worth adding but does not block.
 - Leave out `## For a human` when no decision is set.
+- With `PREV` set, a carried row keeps its old Result and adds
+  `(carried from <PREV, 8 chars>)` after it, in place of any older carried
+  mark. The Result still starts with its outcome word, and Totals count it
+  by that word. Old For a human decisions, Checked lines and Not checked
+  items whose files the delta does not touch are carried as they were. Two
+  kinds are never carried, because this run writes them again: lines from
+  3i and 3j, and lines from the stack-top pass ("fixed above in #M",
+  "decision moves to #M", "not judged at the stack top", "could not run at
+  the stack top"), which step 4 writes at the current `TOP`. `<d>`
+  is the number of touched files, `<p>` the rows proved in this run.
+  Without `PREV`, leave out the `, <c> carried from …` clause of Totals.
 - Plain words and short sentences. Name the file, the function, the value.
   No praise, no emoji, no retelling of the diff. Say "plausible" for
   anything you did not run.

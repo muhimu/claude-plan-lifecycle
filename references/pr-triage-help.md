@@ -9,6 +9,7 @@ This page proves what a PR claims by running it, so you can trust a PR you canno
 - **You see:** tiles for the outcome, impact, risk and decisions, then the PR (its number links to it on GitHub), its place in a stack, and the head and base commits.
 - **How to read it:** the outcome is `needs-changes` (a finding is open), `needs-human` (nothing for the author, but a decision is yours) or `ready`. Impact is what it costs if the change is wrong after merge; risk is the chance it breaks. Both are low, medium or high, by the repository's triage profile when it has one. A stack's page opens on a Stack tab: the worst outcome of its slices (`incomplete` when a slice has no report, or one for an older head), their highest impact and risk and their findings count, a row per slice (its number opens that slice's tab), issues that span slices, facts true of the whole stack (a CI gap, a flake) said once, and checks a slice handed up to another. The slice tabs still repeat those facts.
 - **Why:** one line tells you whether to merge, decide or send it back.
+- **Run mode:** one line under the header says how this run started. `Incremental from <8>: <d> files changed; <p> rows re-proved, <c> carried.` means an earlier report existed and only the change since its head was proved again. `Full run: <reason>.` means everything was proved again, and the reason is `--full`, no earlier report, a moved base, or an old head that is gone.
 
 **Example**
 
@@ -23,6 +24,8 @@ Triage: needs-changes · impact medium · risk high · decisions none
 - **You see:** one row per claim: the claim and where it was made, how it was re-proved, and the result.
 - **How to read it:** green is reproduced, red is failed, a hollow dot is not reproducible here (it needs something this machine lacks). A qualifier after "reproduced" says what held only partly. Totals sit under the table. On this page you can show only the failed and not-reproducible rows.
 - **Why:** every verdict on the page traces back to a row here.
+- **Carried rows:** a row that ends `(carried from <8>)` was proved in an earlier run, and the change since touched none of its files. It keeps its old result. Rows proved without a test (a revert, a probe, a runtime check) are proved again whenever code changed. The PR's named commands and the profile's test command still ran again as a check on the carried rows. A carried row whose test fails there is proved again, not carried. Totals count each under its outcome word, and `<c> carried from <8>` says how many of those were carried.
+- **After a profile change:** pass `--full`. A change to the triage profile on the default branch is not detected, so an incremental run keeps rows proved under the old profile.
 
 **Example**
 

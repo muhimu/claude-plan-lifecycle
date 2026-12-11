@@ -368,7 +368,9 @@ Format (one block per PR in stack mode, bottom-up):
 
 To have an open entry fixed, name it in the guidance of the next `/pr-fix`.
 
-When there are `draft` replies, end by asking the user to approve, edit or skip each one, then post the approved ones as Step 4c does. Keep every reply factual and short — no "thanks", no "great catch", no performative agreement.
+Close the summary block with one line: re-triage with `/plan-lifecycle:pr-triage <N>` (the PR number, or the stack number in stack mode), which re-proves only what changed since the last report.
+
+Then, when there are `draft` replies, ask the user to approve, edit or skip each one, and post the approved ones as Step 4c does. Keep every reply factual and short — no "thanks", no "great catch", no performative agreement.
 
 ## Hard rules
 
