@@ -159,8 +159,21 @@ changed. First match wins:
   moved base can break any claim, so the run is full. This holds for a
   same-head slice too: a lower slice may have moved without this one being
   restacked.
-- The old head is `H`: the report already describes this head and base. This
-  target is **unchanged**. Launch no agent for it (see Dispatch).
+- The old head is `H`, and nothing that states claims changed on GitHub
+  after the report was written: the PR body was not edited and no
+  review-thread comment was added. Compare with the report file's
+  modification time (ISO times compare as strings):
+
+  ```bash
+  date -u -r <ROOT>/local/triage/<N>.md +%Y-%m-%dT%H:%M:%SZ
+  gh api graphql -F o=<owner> -F r=<repo> -F n=<N> -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){lastEditedAt reviewThreads(last:100){nodes{comments(last:1){nodes{createdAt}}}}}}}'
+  ```
+
+  The report already describes this head, base and text. This target is
+  **unchanged**. Launch no agent for it (see Dispatch).
+- The old head is `H`, but the body or a thread changed after the report:
+  `PREV=<old H, full sha>`. The delta is empty, so the agent proves the new
+  claims, the old findings and the named commands, and carries the rest.
 - Otherwise `PREV=<old H, full sha>`. The run is incremental: the delta is
   `git diff <old H> <H>`. This holds after a force-push or an amend too,
   because the base is the same, so the tree diff is the author's whole change.
