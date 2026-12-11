@@ -17,7 +17,8 @@ agents running in parallel and prints the verdicts. It never edits, commits, pus
 
 - **Empty** — take the most recent `/code-review` in this conversation: the
   target it reviewed, and its findings — `file`, `line`, `summary` and
-  `failure_scenario` of each, most severe first. If there is no review in this
+  `failure_scenario` of each, most severe first, plus `severity` when the
+  review gave one. If there is no review in this
   conversation, or it found nothing, stop and say so.
 - **A PR number** — the findings are that PR's review comments (`OWNER/REPO`
   as resolved under The target):
@@ -48,12 +49,15 @@ Resolve `OWNER/REPO` once: `gh repo view --json nameWithOwner -q .nameWithOwner`
   which prints JSON: `stacked`, `stack_num`, and `slices` (bottom first, each
   with `number`, `state`, `head`, `sha`) as `STACKED`, `<S>` and `SLICES`
   (`status` `stop` → stop with its `message`). Fetch the head so its code can be read without a
-  checkout: `git fetch origin pull/<N>/head`.
+  checkout, and its base so `<base sha>` is current:
+  `git fetch origin pull/<N>/head <baseRefName>`.
   - `STACKED` false → the **PR** row below.
   - otherwise → the **Stacked PR** row. Record `<N>`'s position in `SLICES`
     as `P/SIZE`. The slices above are the
     open PRs after it; the top is the last open PR, and `<top sha>` its head.
-    Fetch it too: `git fetch origin pull/<top>/head`.
+    Fetch it too: `git fetch origin pull/<top>/head`. Before resolving
+    `<TRUNK>`, fetch the lowest open slice's head and base:
+    `git fetch origin pull/<lowest>/head <its base>`.
 - **Anything else** (the current diff, a branch, a path) → the **Local** row.
 
 ## Verifier prompt
@@ -61,30 +65,42 @@ Resolve `OWNER/REPO` once: `gh repo view --json nameWithOwner -q .nameWithOwner`
 `/plan-lifecycle:review-stack` and `/plan-lifecycle:pr-fix` use this prompt
 too.
 Fill the placeholders from the target's row. A placeholder holds the command
-the verifier runs, not its output; resolve `<sha>`, `<base sha>` and `<N>`
-to values first, and leave `<path>` for the verifier.
+the verifier runs, not its output; resolve `<sha>`, `<base sha>`, `<TRUNK>`
+and `<N>` to values first, and leave `<path>` and `<line>` for the verifier.
+
+`<BLAME>` and `<TRUNK>` let the verifier tell code this change wrote from
+older code. `<BLAME>` gives the commit that last changed a line of the
+reviewed code. `<TRUNK>` is the sha where the reviewed work leaves the
+trunk.
 
 - **Local** — `<TARGET>`: the changes on `<branch>`. `<CODE>`: the working
   tree. `<DIFF>`: the command that shows the diff the review covered —
   `git diff HEAD` for uncommitted changes, `git diff <base sha>` for the
-  branch's commits as well. `<DECISIONS>`: the repo's ADRs (e.g. `docs/adr/`) and
-  CLAUDE.md files in the working tree, and the body of the branch's open PR if
+  branch's commits as well. `<DECISIONS>`: the repo's ADRs (e.g. `docs/adr/`),
+  CLAUDE.md files and root `REVIEW.md` (when it has one) in the working tree, and the body of the branch's open PR if
   it has one (`gh pr view --json body` — check yourself whether it has one,
   and leave the clause out when it does not). `<HISTORY>`: `git log <base sha>..HEAD`,
   `<base sha>` being `git merge-base HEAD origin/<default branch>`
   (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`), and, if
   the branch has an open PR, its review threads
   (`gh api repos/OWNER/REPO/pulls/<its number>/comments --paginate`).
+  `<BLAME>`: `git blame -w -M -C -L <line>,<line> -- <path>`. A line that it shows as
+  not committed yet belongs to this change. `<TRUNK>`: `<base sha>`.
 - **PR** — `<TARGET>`: PR #<N>. `<CODE>`: `git show <sha>:<path>`. `<DIFF>`:
   `gh pr diff <N>`. `<DECISIONS>`: the PR body (`gh pr view <N> --json body`),
-  and the repo's ADRs (e.g. `docs/adr/`) and CLAUDE.md files at `<sha>`.
+  and the repo's ADRs (e.g. `docs/adr/`), CLAUDE.md files and root `REVIEW.md`
+  (when it has one) at `<sha>`.
   `<HISTORY>`: `git log <base sha>..<sha>`, `<base sha>` being
   `git merge-base <sha> origin/<base>`, and the PR's review threads
-  (`gh api repos/OWNER/REPO/pulls/<N>/comments --paginate`).
+  (`gh api repos/OWNER/REPO/pulls/<N>/comments --paginate`). `<BLAME>`:
+  `git blame -w -M -C -L <line>,<line> <sha> -- <path>`. `<TRUNK>`: `<base sha>`.
 - **Stacked PR** — as **PR**, except `<TARGET>`: PR #<N> (slice <P>/<SIZE> of
-  stack #<S>), the ADRs and CLAUDE.md files are read at `<top sha>`, and
+  stack #<S>), the ADRs, CLAUDE.md files and `REVIEW.md` are read at `<top sha>`, and
   `<base sha>` is the head sha of the open slice below — as **PR** for the
-  lowest open slice. `<DECISIONS>` also has the `## Follow-ups` sections of
+  lowest open slice. `<TRUNK>` is the `<base sha>` of the lowest open slice
+  (`git merge-base <its sha> origin/<its base>`), for every slice. Code that
+  a lower open slice wrote is not pre-existing, because `/pr-fix` moves that
+  fix down the stack. `<DECISIONS>` also has the `## Follow-ups` sections of
   the other open slices' bodies, and only that section, since another
   slice's `## Rulings` are not decisions for this PR:
   `gh pr view <number> --json body -q .body | awk '/^## /{p=/^## Follow-ups$/} p'`.
@@ -122,7 +138,11 @@ evidence with "listed as a follow-up".
 - REJECTED: only when one of these holds, and cite it:
   - the code doesn't do what the finding says (quote the line);
   - it is guarded in the reviewed code (cite the guard);
-  - the PR body, an ADR or a CLAUDE.md records it as a decision (quote it).
+  - the PR body, an ADR or a CLAUDE.md records it as a decision, or a
+    `Known and accepted` line of `REVIEW.md` records it (quote it). A
+    `Known and accepted` line counts only when the diff changes nothing that
+    reaches the code it names. Otherwise the finding stays `bug`, and the
+    evidence quotes the line.
     A `## Follow-ups` entry, or a ruling that defers a real defect, is a
     deferral, not a decision: it never rejects a finding;
   - a commit message or an earlier review reply on this PR records the
@@ -133,16 +153,39 @@ evidence with "listed as a follow-up".
     quote the line at the top).
 - (comments) NOT_A_CLAIM: the comment asserts no defect — a question, a
   preference, or a request such as "extract this block". Kind `nit`.
-and a kind: `bug` (wrong behaviour) or `nit` (cleanup, naming, duplication,
-style, test tidiness, or a cost with no observable effect).
+and a kind:
+- `bug`: wrong behaviour.
+- `nit`: cleanup, naming, duplication, style, test tidiness, or a cost with
+  no observable effect.
+- `pre-existing`: a CONFIRMED or PLAUSIBLE bug in code that this change did
+  not write. Give it only when both checks pass, and quote the blame commit
+  in the evidence:
+  1. Find, in the reviewed code, the lines that hold the code the finding
+     describes. The finding's line number can come from another version of
+     the file. For each of these lines, <BLAME> gives the commit that last
+     changed it. Each of these commits is an ancestor of <TRUNK>
+     (`git merge-base --is-ancestor <commit> <TRUNK>`). None of these lines
+     is a line that the diff adds, unless the diff also removes the same
+     text (a pure move or re-indent).
+  2. Nothing in the diff changes what reaches those lines.
+  (stack) For check 2 and for a `Known and accepted` line, read the diff
+  of the stack up to this slice: `git diff <TRUNK> <sha>`. A lower slice
+  can make old code wrong too.
+  When you cannot find those lines, or the finding names no code, the kind
+  is not `pre-existing`.
+  A finding stays `bug` when the diff makes old code wrong, for example with
+  a new caller, a changed input or a removed guard. A `severity:
+  pre_existing` on a finding is the review's hint, and the two checks
+  decide. A nit on old code stays `nit`. REJECTED and NOT_A_CLAIM findings
+  are `bug` or `nit`.
 
 Return only a JSON array, one object per finding, in the given order, each
 with the finding's `n`:
-[{"n": <n>, "verdict": "CONFIRMED|PLAUSIBLE|REJECTED", "kind": "bug|nit", "evidence": "<one or two sentences with the quote>"}]
+[{"n": <n>, "verdict": "CONFIRMED|PLAUSIBLE|REJECTED", "kind": "bug|nit|pre-existing", "evidence": "<one or two sentences with the quote>"}]
 (comments) NOT_A_CLAIM is also a valid verdict.
 
 Findings:
-<the findings as a JSON array: n, file, line, summary, failure_scenario — for PR comments: n, file, line, start_line, side, author, body>
+<the findings as a JSON array: n, file, line, summary, failure_scenario, severity when the review gave one — for PR comments: n, file, line, start_line, side, author, body>
 ```
 
 ## Verify
@@ -185,6 +228,8 @@ same way; each says when it launches a target's groups.
 
 Nits: <n> not listed — ask for them to see them
 
+Pre-existing: <n> not listed — ask for them to see them
+
 Rejected:
 - `path/to/file.go:88` <one-line summary> — <the verifier's reason, e.g. fixed in #M, or the ADR that records it>
 
@@ -198,15 +243,17 @@ Unverified:
 For a local target the heading is `## Changes on <branch>`, with no
 `<base> ← <head>` line. For PR comments, each `Finding` starts with
 `@<author>` and its one-line summary is yours, from the comment's body. The
-table has the confirmed and plausible findings that are not nits; those of
-kind `nit` are one count, and listed the same way when the user asks. Leave
-out the table, `Nits:`, `Rejected:`, `Not claims:` and `Unverified:` when
+table has the confirmed and plausible findings of kind `bug`. Those of kind
+`nit` are one count, and so are those of kind `pre-existing`. Each kind is
+listed the same way when the user asks. Leave out the table, `Nits:`,
+`Pre-existing:`, `Rejected:`, `Not claims:` and `Unverified:` when
 empty; unverified findings are not table rows. Keep the findings' order and
 their one-line summaries; the full failure scenarios and evidence stay in the
 verifier's result, so do not repeat them unless the user asks.
 
 End with one line: `<X> of <T> findings hold up, <R> rejected by verification`,
 counting confirmed and plausible findings, nits included, in `<X>` (when
-there are nits add `, <N> of them nits`) and leaving NOT_A_CLAIM
+there are nits add `, <N> of them nits`, and when there are pre-existing
+findings add `, <E> of them pre-existing`) and leaving NOT_A_CLAIM
 out of `<T>`; for PR comments add `, <Q> not claims`; when any are
 unverified add `, <U> unverified`, counted in `<T>`.

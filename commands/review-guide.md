@@ -259,7 +259,8 @@ targets only: for a pinned slice, its own block, never another slice's.
 
 Never pass `--comment` or `--fix`: the guide posts nothing and edits
 nothing. Keep each finding's place, verdict and one-line summary, each
-rejected finding with its reason, and each unverified one with why. A tool
+rejected finding with its reason, each unverified one with why, and the
+`Pre-existing:` count. A tool
 that stopped leaves the page as without `--review`; Finish says why.
 
 ## Compare
@@ -420,6 +421,8 @@ to the bug-hunting tools.
 |---|-------|---------|---------|
 | 1 | `<file:line>` | <confirmed|plausible> | <one-line summary> |
 
+Pre-existing: <n> not listed (bugs in code the PR did not write)
+
 Rejected:
 - `<file:line>` <summary> — <the verifier's reason>
 
@@ -488,9 +491,9 @@ Unverified:
 - **Review findings** only when the review ran or every target moved (then
   the section holds the "findings left out" lines alone); otherwise leave the section
   and the summary's `<f> review findings` clause out. Keep the tool's order and summaries;
-  leave out `Rejected:` and `Unverified:` when empty, and write "No findings." when nothing
-  came back. `<f>` counts confirmed and plausible findings, `<c>` the
-  confirmed ones. With more than 8 findings, list the first 8 and end the
+  leave out `Pre-existing:`, `Rejected:` and `Unverified:` when empty, and write "No findings." when nothing
+  came back. `<f>` counts confirmed and plausible findings that are not
+  pre-existing, `<c>` the confirmed ones among them. With more than 8 findings, list the first 8 and end the
   table's section with "<n> more in the review's output, lower ranked";
   list at most 5 rejected and 5 unverified the same way, so the page keeps
   its line cap. A finding rejected because the body records it as a decision
@@ -548,7 +551,7 @@ order, with two more after the header:
 
 ## Review findings — /review-stack (<effort>), verified
 ### #<N>: <h> hold, <r> rejected
-…the single-PR table, Rejected and Unverified lists for that slice…
+…the single-PR table, Pre-existing count, Rejected and Unverified lists for that slice…
 
 …the remaining single-PR sections…
 ```
@@ -571,7 +574,7 @@ order, with two more after the header:
   matched on the slice its commits now belong to, never Resolved for that
   alone.
 - Review findings has one sub-heading per slice, bottom first; `<h>` counts
-  its confirmed and plausible findings. A slice page carries only its own.
+  its confirmed and plausible findings that are not pre-existing. A slice page carries only its own.
 
 Then `rm -rf <RUN>` for every target.
 

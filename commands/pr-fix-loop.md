@@ -1,5 +1,5 @@
 ---
-description: Run /pr-fix in an autonomous loop — apply fixes, push, wait for the automated review workflow to post a new review, repeat until the review is clean or the round cap is hit. Accepts a PR or stack number or URL.
+description: Run /pr-fix in an autonomous loop — apply fixes, push, wait for the automated review workflow to post a new review, repeat until the review is clean or 3 rounds have run. Accepts a PR or stack number or URL.
 argument-hint: "[PR or stack number or URL — optional, auto-detects from the current branch or this session's PRs] [free-text guidance, passed through to pr-fix]"
 ---
 
@@ -21,9 +21,19 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   evidence in the summary so I can revert it. A row marked `(follow-up: …)`
   is held unless my guidance names its entry: no fix, no reply. It stays in
   the round summary's `### Follow-ups` list as `⚠ raised by …`, carried
-  through every round; a later comment restating it joins that line. Held
-  rows are left out of the clean/stop judgment, and the final summary
-  repeats the full list. This overrides the restatement rule below. Reply in bot and my own threads
+  through every round; a later comment restating it joins that line. This overrides
+  the restatement rule below. Every
+  Pre-existing row is held too, unless my guidance names its route, because
+  no route is taken without me: no code change, no reply. A row whose route
+  my guidance names takes that route. A later comment
+  restating a held Pre-existing row joins that row, with no reply. This too
+  overrides the restatement rule below. Held rows are left
+  out of the clean/stop judgment, so a round with only pre-existing and nit
+  findings is clean. The final summary repeats the full list of held rows,
+  each Pre-existing row with its recommended route, and every
+  `also seen, not fixed` instance. Carry each round's
+  `### Fix at the source` drafts to the final summary, merged by defect
+  class. Like pr-fix, never apply them: they stay drafts for me. Reply in bot and my own threads
   as pr-fix's Step 4c says; replies to human reviewers stay as drafts in the
   summary — don't post them, and don't ask me about them: end the round on
   the summary. All of pr-fix's hard rules still apply (no other
@@ -53,17 +63,23 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   `#<M>: <one line on what it reports> — run /plan-lifecycle:pr-fix <M>` and leave it out of the
   clean/stop judgment.
 - Automated reviewers almost always find *something* — before classifying, judge
-  whether the new feedback is substantive at all. Raise the bar each round: by
-  round 3+, only clear correctness, security, or data-loss issues count as
+  whether the new feedback is substantive at all. Raise the bar each round: from
+  round 2, only clear correctness, security, or data-loss issues count as
   actionable; taste-level nits, restatements of earlier feedback, and
   churn-for-churn's-sake get a drafted pushback reply instead of a code change.
 - Track the round number across iterations. Stop the loop and notify me when:
   - a round produces no substantive actionable items (review is effectively
     clean — nit-only rounds count as clean), or
-  - 5 rounds have completed, or
+  - 3 rounds have completed, or
   - no new review has appeared, or a review run is still not completed, 30+
     minutes after a push (workflow likely
     missing or stuck — report what you observed).
+  After round 3's push, wait for its review once more, as between rounds.
+  Verify the new feedback as pr-fix's Step 2 says, but do not fix it or
+  reply to it. When substantive findings are still open, do not only say
+  that the cap was hit. List the open findings. When they sit in one area
+  or are one class of defect, say that the approach there may be the
+  problem, and name the area.
 ```
 
 While waiting for the review workflow, pace wakeups to how long the workflow usually takes to run — don't poll every minute.

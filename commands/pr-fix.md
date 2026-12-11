@@ -131,13 +131,14 @@ verdicts seed the buckets:
 
 | Verdict | Bucket |
 |---|---|
-| CONFIRMED / PLAUSIBLE | Actionable — Self-note for the user's own comment; Nit when the kind is `nit`. When the evidence says "listed as a follow-up", the Bucket column also carries `(follow-up: <group>)`, the group from the `## Follow-ups` label in whichever slice's body lists the entry, or `(follow-up)` when it has none |
+| CONFIRMED / PLAUSIBLE, kind `bug` or `nit` | Actionable — Self-note for the user's own comment; Nit when the kind is `nit`. When the evidence says "listed as a follow-up", the Bucket column also carries `(follow-up: <group>)`, the group from the `## Follow-ups` label in whichever slice's body lists the entry, or `(follow-up)` when it has none |
+| CONFIRMED / PLAUSIBLE, kind `pre-existing` | Pre-existing, with a recommended route (see **Pre-existing — recommend a route** below). For the user's own comment: Self-note, with `(pre-existing)` in its row, fixed as usual |
 | REJECTED, a slice above fixed it | Stale, `fixed in #<M>` |
 | REJECTED, any other reason | Pushback, with the verifier's quoted evidence as the drafted reply. For the user's own comment: Self-note marked `rejected: <evidence>`, no pushback reply — the user decides at approval |
 | NOT_A_CLAIM | Classify it as below |
 
-A verdict overrides a reviewer's `**blocking**:` prefix; a `nit:` prefix
-still makes the item a Nit. Comments of a group that is unverified by that
+A verdict, and its kind, overrides a reviewer's `**blocking**:` prefix; a `nit:` prefix
+still makes the item a Nit, except that kind `pre-existing` wins over it. Comments of a group that is unverified by that
 file's `## Verify` rule are classified as below, their rows marked
 `unverified`.
 
@@ -149,6 +150,7 @@ Sort each remaining comment into one bucket:
 | **Self-note** | The user's own inline note to self (no review-stack marker) | Plan a code edit; Step 4c replies with the commit |
 | **Question** | Reviewer asking for clarification, no code change | Draft a reply for the user |
 | **Suggestion** | Reviewer's preference — requires judgment | Evaluate, then either Actionable or Pushback |
+| **Pre-existing** | A real bug in code this PR did not write (verifier kind `pre-existing`) | Recommend a route: inline, own PR or accept |
 | **Nit** | Stylistic, low-stakes | Plan a code edit (cheap to address) |
 | **Pushback** | Suggestion is wrong for this codebase | Draft a reply explaining why |
 | **Stale** | Comment is on code that's since been changed — in stack mode, also code a higher slice already fixed | Skip, note it |
@@ -158,10 +160,38 @@ Severity prefixes from automated reviewers (`**blocking**:`, `nit:`,
 `blocking` is Actionable unless you find it wrong (then Pushback, with the
 evidence); `nit` is Nit.
 
-A comment the verifier did not judge (NOT_A_CLAIM, `unverified`) gets the
-same care: check what it says against the code before planning a change, and
-when it is wrong or asks for something the codebase does not need, push back
-with the technical reason rather than agree.
+A comment the verifier did not judge (a plain PR comment, a review body,
+NOT_A_CLAIM, `unverified`) gets the same care: check what it says against
+the code before planning a change, and when it is wrong or asks for
+something the codebase does not need, push back with the technical reason
+rather than agree. When it reports a bug and the claim holds up, run the
+verifier's two `pre-existing` checks yourself before you bucket it: blame
+the code it describes with `git blame -w -M -C` at the head, and check that
+nothing in the diff reaches it. When both pass, it is a Pre-existing row.
+
+**Pre-existing — recommend a route.** A fix of a bug that this PR did not
+write makes the PR larger and starts another review round. So give each
+Pre-existing row a recommended route in the Proposed action column, with a
+one-line reason. Judge two things: how bad and how likely the failure is,
+and how large the fix is. The likelihood is your estimate, so the reason
+names what it rests on: the trigger, and who can reach it.
+
+- **inline**: the fix is a few lines in a function that this PR already
+  changes. Fix it in this PR like an Actionable row, with a test that fails
+  without the fix.
+- **own PR**: the failure matters and the fix stands alone. Make no code
+  change here. Step 5 gives an issue draft that the user can file as it is.
+  When the fix is small and clear, Step 5 also gives a one-line
+  `/plan-lifecycle:bug-hunt` prompt.
+- **accept**: the failure is unlikely and the fix is large. Make no code
+  change. Step 5 drafts the record: one line for a `Known and accepted`
+  section of the repo's root `REVIEW.md`, or a note that the reason is
+  architectural and needs an ADR. The record never goes in a `CLAUDE.md`,
+  because a known bug is something a reviewer must know, not a rule for
+  writing code.
+
+The user can change any route at the approval step. This command opens no
+issue, creates no branch and edits no `REVIEW.md`.
 
 A comment saying the PR description is wrong or out of date is Actionable;
 its action is a body edit (Step 4d), not a code change.
@@ -188,7 +218,14 @@ and mark the other row `same as #<row>`.
 fix, a reply the user wants drafted. A `## Follow-ups` entry it names becomes
 an **Actionable** row of its own, with no reviewer and no reply (a comment
 restating it is marked `same as #<row>`); in stack mode
-look for it in the body of every open PR in `SLICES`. Rows it decided carry `(brief)` in the
+look for it in the body of every open PR in `SLICES`. An `also seen, not
+fixed` instance that it names (Step 3) becomes an **Actionable** row with
+no reviewer and no reply when it is in this PR's diff. When it is in
+another open slice's diff, it is an **Actionable** row in that slice: a
+lower slice gets the fix as **Stack mode — which slice owns the fix**
+says, and for a higher slice the row says to run `/pr-fix <M>`. It is a
+**Pre-existing** row with a recommended route only when no open slice's
+diff holds it. Rows it decided carry `(brief)` in the
 Bucket column so the user can see it took. Guidance shapes fixes and replies
 only — it never overrides the hard rules, and its own text is never posted to
 GitHub. A reply it asks for is posted like any other: by Step 4c in a bot or
@@ -205,7 +242,8 @@ Wait for user approval before any code changes. The user may redirect individual
 
 ## Step 3 — Implement
 
-Apply code changes for all approved Actionable + Self-note + Nit items. Group commits by logical area, not one-commit-per-comment — if three nits are in the same file, that's one commit. If two actionable fixes touch unrelated subsystems, that's two commits.
+Apply code changes for all approved Actionable + Self-note + Nit items, and
+for the Pre-existing rows routed inline. Group commits by logical area, not one-commit-per-comment — if three nits are in the same file, that's one commit. If two actionable fixes touch unrelated subsystems, that's two commits.
 
 **Rules during implementation:**
 
@@ -226,6 +264,20 @@ Apply code changes for all approved Actionable + Self-note + Nit items. Group co
   A test that passes without the fix does not cover it; rewrite it. A
   test-only item (the reviewer asked for coverage of code that is already
   right) has no fix to set aside: its test only has to pass.
+- Fix the whole class. Before you commit a fix, search for other
+  instances of the same mistake in the files that the diff of the owning
+  PR touches (`gh pr diff <PR>`), and in stack mode also in the diff of
+  every other open slice. Fix the instances inside the owning PR's diff in
+  the same commit. Each added instance gets the same fail-without-the-fix
+  test rule as the first. Do not fix an instance that another plan row
+  covers (a Pushback, a redirected or a held row): list it under that row.
+  In stack mode, read each instance at the tip of the stack first, as
+  **Stack mode — check the tip** says. When a higher slice already changed
+  it, do not fix it. Do not fix an instance outside the PR's diff. The search runs after the approval step, so no
+  route can be approved for it in this run. List it in Step 5 under the
+  row that found it, as `also seen, not fixed: <file:line>` (with
+  `in #<M>` when it is in another open slice's diff, or a higher slice
+  changed it). The user names it in the guidance of the next `/pr-fix`.
 - Do not create branches. Commit to the currently checked-out PR branch.
 - Commit messages should describe the change, not reference the comment ID — comment IDs rot, code messages don't.
 
@@ -278,6 +330,9 @@ author is a bot or the user (Step 1), inside its thread:
   (`in #<M>` when the fix landed in a lower slice).
 - Pushback or Question: the drafted reply.
 - Stale: `No change: <why it's stale>`.
+- Pre-existing: `Fixed in <short sha>: <what changed, one line>` for the
+  inline route, and `No change: pre-existing, not from this PR — <route and
+  evidence>` for own PR and accept.
 
 If a post fails (a deleted comment, no write access), keep its row as
 `failed: <error>` and carry on with the rest.
@@ -331,6 +386,8 @@ Format (one block per PR in stack mode, bottom-up):
 ### Addressed (code pushed)
 - <file:line> [<reviewer>]: <comment summary>
   → <what you changed, in one line>   (in #<M> when it landed in a lower slice)
+  → also fixed: <file:line>, …   (other instances of the same mistake, which no comment named)
+  → also seen, not fixed: <file:line>, …   (instances outside the PR's diff)
   → Reply (<state>): "<short factual reply text>"
   → Verifier rejected it: <evidence>   (only for your own note fixed despite a REJECTED verdict)
 
@@ -341,6 +398,15 @@ Format (one block per PR in stack mode, bottom-up):
 ### Questions for reviewer
 - <file:line> [<reviewer>]: <comment summary>
   → Reply (<state>): "<clarification question>"
+
+### Pre-existing (not from this PR)
+- <file:line> [<reviewer>]: <comment summary>
+  → Route: <inline | own PR | accept> — <reason>
+  → Fixed in <sha>   (inline)
+  → Issue draft: <title>; <file:line>; <failure scenario>; <the verifier's evidence>   (own PR)
+  → Bug hunt: /plan-lifecycle:bug-hunt <one-line prompt>   (own PR, when the fix is small and clear)
+  → REVIEW.md, Known and accepted: <file>: <the failure> — <why it is accepted>   (accept; or: needs an ADR: <why>)
+  → Reply (<state>): "<reply text>"
 
 ### Stale (no action)
 - <file:line> [<reviewer>]: <why it's stale>
@@ -364,9 +430,43 @@ Format (one block per PR in stack mode, bottom-up):
   run now, after the push; never written to the body)
   ⚠ raised by <reviewer>: <comment url>   (a `(follow-up: …)` row that was
   not fixed)
+
+### Fix at the source
+- <the defect class>: <the drafted rule, at most two lines>
+  → Where: <lint rule <name> | <dir>/CLAUDE.md | REVIEW.md>
+  → Seen: <file:line of each fixed instance, and the earlier thread's url when it repeats one>
 ```
 
 To have an open entry fixed, name it in the guidance of the next `/pr-fix`.
+
+**Fix at the source.** Add this section only when a defect class this run
+fixed repeats. One of two signals must hold:
+
+- The class-wide search in Step 3 found at least one more instance of a
+  defect this run fixed, or the plan table has two rows for the same
+  mistake in different code.
+- A finding this run fixed matches an earlier thread on the same PR that
+  already has a `Fixed in <sha>` reply. Step 1 fetches those threads, so
+  this works across loop rounds and across separate runs. This signal
+  reads every thread in the inline JSON, resolved ones included.
+
+Nits never trigger it. A repeat on a different PR does not count, because
+this command keeps no record between PRs. For each class, draft one rule
+of at most two lines, and say where it belongs, in this order of
+preference:
+
+1. A lint rule that the repo's linter already offers. Name it.
+2. A `CLAUDE.md` that already exists in the directory of the code, when the
+   rule is about how to write code there.
+3. The repo's root `REVIEW.md`.
+
+Never propose the root `CLAUDE.md` or a new `CLAUDE.md`: both stay small.
+The rule is a draft. Do not edit a `CLAUDE.md`, `REVIEW.md` or lint config,
+and do not commit the rule: it would make the PR larger, and it changes
+how every later session works. The user applies it.
+
+The issue draft and the `REVIEW.md` line are for the user to file or commit.
+When the repo has no `REVIEW.md`, the line says that it starts one.
 
 When there are `draft` replies, end by asking the user to approve, edit or skip each one, then post the approved ones as Step 4c does. Keep every reply factual and short — no "thanks", no "great catch", no performative agreement.
 
