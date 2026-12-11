@@ -123,11 +123,12 @@ git fetch origin pull/<N>/head        # each target, and the PR at TOP
 git fetch origin <baseRefName>        # each target's base
 ```
 
-For each target:
+For each target, compute `B`. Then decide its `PREV` (Previous report,
+below) before you create its worktree: an unchanged target gets none.
 
 ```bash
-git worktree add --detach "$RUN/<N>" <headRefOid>
 B=$(git merge-base origin/<baseRefName> <headRefOid>)
+git worktree add --detach "$RUN/<N>" <headRefOid>     # not for an unchanged target
 ```
 
 In a stack the base is the slice below's branch; at the bottom, the default
@@ -179,7 +180,12 @@ changed. First match wins:
   because the base is the same, so the tree diff is the author's whole change.
 
 In a stack, decide per slice. Slices that moved run as usual, each with its
-own `PREV`.
+own `PREV`. A same-head slice below a slice that runs was judged at an
+older top of the stack. It is unchanged only when its report has no finding
+and no stack-top line ("fixed above in #M", "decision moves to #M", "not
+judged at the stack top", "could not run at the stack top"). Otherwise
+`PREV=<old H, full sha>`, so the agent judges those again at the current
+`TOP`.
 
 ## Dispatch
 
