@@ -8,7 +8,7 @@ argument-hint: "[stack or PR number or URL — optional, auto-detects from the c
 Run `/code-review` on each open PR of a stack, verify its findings, and report
 them slice by slice. This command reviews only — it never edits, commits or
 pushes. With `--comment`, it posts each slice's confirmed and plausible
-findings, nits left out, on that slice's PR, marked so `/plan-lifecycle:pr-fix <stack>` treats
+findings, nits and pre-existing findings left out, on that slice's PR, marked so `/plan-lifecycle:pr-fix <stack>` treats
 them as review findings to verify (not your own notes) and fixes each in the
 slice that owns it.
 
@@ -116,7 +116,9 @@ so a slow review holds up only its own slice. If one fails, report it as
 failed in its slice's block rather than retrying.
 
 Each result ends with the review's findings as a JSON array — `file`, `line`,
-`summary`, `failure_scenario`, most severe first. Step 2 reads them from there.
+`summary`, `failure_scenario`, most severe first, and `severity` when the
+review gave one. Step 2 reads them from there and passes each `severity` to
+the verifier with its finding.
 
 ## Step 2 — Verify the findings
 
@@ -132,9 +134,12 @@ done (reviews that finish together go in one message), with that prompt
 filled in from its **Stacked PR** row (the
 **PR** row when `SIZE = 1`): `<sha>` is the slice's head, `<top sha>` the
 top's, `<base sha>` the head of the open slice below it in `TARGET_PRS` (for
-the first one, `git merge-base <sha> origin/<its base>`), and the findings are
-the review's JSON array. Every sha is in this checkout (a worktree the
-pre-flight made got them from its fetch), so nothing needs fetching.
+the first one, `git merge-base <sha> origin/<its base>`), `<TRUNK>` that
+first one's `<base sha>` for every slice, and the findings are the review's
+JSON array. Every sha is in this checkout (a worktree the
+pre-flight made got them from its fetch). Fetch the first one's base once,
+`git fetch origin <its base>`, before resolving its `<base sha>`, since a
+stale `origin/<its base>` gives a wrong `<TRUNK>`.
 
 Findings of a group that is **unverified** by that file's `## Verify` rule
 are listed in their slice's block, and Step 3 does not post them. Step 4 runs
@@ -145,7 +150,9 @@ once every slice is through Steps 2 and 3.
 Posting here, not in the reviews, is what lets every comment carry the marker
 `<!-- plan-lifecycle:review-stack -->` that `/pr-fix` keys on. Post only
 CONFIRMED and PLAUSIBLE findings, and nits only under `NITS` — REJECTED and
-unverified ones stay in the summary. For each slice with at least one finding to post, post one review:
+unverified ones stay in the summary. Findings of kind `pre-existing` are
+never posted, and `NITS` does not change that: a bug in code this PR did
+not write is not this PR's to fix. The user can ask for the list. For each slice with at least one finding to post, post one review:
 
 - **Where each finding goes.** In `gh pr diff <N>`, a hunk header
   `@@ -a,b +c,d @@` covers lines `c` to `c+d-1` of the new file (no `,d`
@@ -201,6 +208,8 @@ Posted: <the review's html_url>        (POST only)
 
 Nits: <n> not listed
 
+Pre-existing: <n> not listed
+
 Rejected:
 - `path/to/file.go:88` <one-line summary> — <the verifier's reason, e.g. fixed in #M, or the ADR that records it>
 
@@ -208,18 +217,22 @@ Unverified:
 - `path/to/file.go:61` <one-line summary> — <its verifier failed | its verifier's answer did not match its findings>
 ```
 
-The table has the confirmed and plausible findings that are not nits; the
-nits are one count, since most are dropped unread. Under `NITS` they are
-table rows too (`plausible, nit`) and the count line goes. `No findings.` for
-a clean slice; leave out the table, `Nits:`, `Rejected:` and `Unverified:`
+The table has the confirmed and plausible findings of kind `bug`. The nits
+are one count, since most are dropped unread. The `pre-existing` findings
+are one count too. The built-in `/code-review` already leaves most of them
+out. Under `NITS` the nits are
+table rows too (`plausible, nit`) and the `Nits:` line goes. The
+pre-existing findings stay one count. `No findings.` for
+a clean slice; leave out the table, `Nits:`, `Pre-existing:`, `Rejected:` and `Unverified:`
 when empty. Keep
 each review's own ranking (most severe first) and its one-line summaries; the
 full failure scenarios and evidence stay in the results, so do not repeat them
 unless the user asks.
 
 End with one line: `Stack #<S>: <X> findings across <K> PRs (#<a>: <n>, #<b>: <m>, …), <R> rejected by verification`,
-counting the confirmed and plausible findings that are not nits in `<X>`;
-when there are nits add `, <N> nits` and, unless `NITS` is set, a line: "Ask
+counting the confirmed and plausible findings of kind `bug` in `<X>`; when
+there are pre-existing findings add `, <E> pre-existing`; when there are
+nits add `, <N> nits` and, unless `NITS` is set, a line: "Ask
 for the nits to see them; `--nits` lists and posts them." When any are
 unverified add `, <U> unverified`.
 
