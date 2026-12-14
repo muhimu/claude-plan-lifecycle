@@ -468,7 +468,9 @@ how every later session works. The user applies it.
 The issue draft and the `REVIEW.md` line are for the user to file or commit.
 When the repo has no `REVIEW.md`, the line says that it starts one.
 
-When there are `draft` replies, end by asking the user to approve, edit or skip each one, then post the approved ones as Step 4c does. Keep every reply factual and short — no "thanks", no "great catch", no performative agreement.
+Close the summary block with one line: re-triage with `/plan-lifecycle:pr-triage <N>` (the PR number, or the stack number in stack mode), which re-proves only what changed since the last report.
+
+Then, when there are `draft` replies, ask the user to approve, edit or skip each one, and post the approved ones as Step 4c does. Keep every reply factual and short — no "thanks", no "great catch", no performative agreement.
 
 ## Hard rules
 
