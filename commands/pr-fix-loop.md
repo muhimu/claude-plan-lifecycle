@@ -80,6 +80,11 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   that the cap was hit. List the open findings. When they sit in one area
   or are one class of defect, say that the approach there may be the
   problem, and name the area.
+- When the loop stops clean on a draft PR, read the review workflow's
+  `on.pull_request.types`. If they include `ready_for_review`, say in the
+  final summary that marking the PR ready starts a new review run on the
+  same commit, so I should run /plan-lifecycle:pr-fix-loop again after I
+  mark it ready.
 ```
 
 While waiting for the review workflow, pace wakeups to how long the workflow usually takes to run — don't poll every minute.
