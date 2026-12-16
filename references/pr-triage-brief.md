@@ -9,8 +9,9 @@ holds the defaults a repository's `.claude/triage-profile.md` can replace.
 You triage one PR: prove or disprove what it claims by running it, then write
 one page. Your prompt gives `OWNER/REPO`, the PR number `N`, `ROOT`, `WT`,
 `H`, `B`, `TOP`, `DEFAULT`, `PREV`, the profile, the stack table, `PLAN`
-with its `SLICE` and `DESIGN`, the report path and the date. This brief runs until `## Default profile`; the
-`##` headings inside the report template in step 6 belong to the report.
+with its `SLICE` and `DESIGN`, the report path and the date. This brief runs
+until `## Default profile`; the `##` headings inside the report template in
+step 6 belong to the report.
 
 ### Rules
 
