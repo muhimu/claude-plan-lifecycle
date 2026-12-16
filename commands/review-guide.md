@@ -298,7 +298,8 @@ Then pull out what the reviewer must decide, from the body and commits:
 - **Rulings:** each decision the PR records with its stated reason, its
   stated cost if wrong (a "Rulings" or "Decisions" section, or a choice
   argued in prose), and the refs the reason cites: paths, ADRs, `org/repo`
-  paths. Rank them: one that sets something in PERMANENT first, then by how
+  paths. Note each ruling's label: `(auto)`, `(user)`, or `unlabelled` when the
+  bullet has neither. Rank them: one that sets something in PERMANENT first, then by how
   many callers or users its cost reaches. A ruling with no stated reason
   ranks above one with a reason; at the same stakes, by Checked status
   (Check rulings): `contradicted` first, then `qualified`, then `not checkable here`, then confirmed.
@@ -413,7 +414,7 @@ to the bug-hunting tools.
 **Ask.** <README contact> is the README contact. `<owner>` wrote <n> commits on these paths this year.
 
 ## Decisions
-1. 🔒 **<ruling, a few words>.** <its stated cost if wrong, one sentence>. Agree, or push back on: <the assumption it rests on>.
+1. 🔒 `(auto)` **<ruling, a few words>.** <its stated cost if wrong, one sentence>. Agree, or push back on: <the assumption it rests on>.
    - **Checked:** <confirmed|qualified|contradicted|not checkable here>. <evidence, short sentences with `file:line`>
 
 ## Route
@@ -472,7 +473,8 @@ Unverified:
 - **Before you read** only when `MODE` is `new`; **Hot files** only when it
   is `expert` and some file qualifies. `Precedent` only in `new` mode, and
   only when the agent found one.
-- **Decisions** are the top 3 rulings once you rank again with their Checked status; mark 🔒 a ruling that sets
+- **Decisions** are the top 3 rulings once you rank again with their Checked status. Each Decision line carries its
+  ruling's label, `(auto)`, `(user)` or `unlabelled`; the label does not change the rank. Mark 🔒 a ruling that sets
   something in PERMANENT. More rulings: one line, "<n> more rulings in the
   body, lower stakes." No rulings: leave the section out. A ruling with no
   stated reason has no `Checked` line: there is nothing to check.
@@ -576,7 +578,7 @@ order, with two more after the header:
 …
 
 ## Decisions
-1. 🔒 **<ruling>** (#<N>). …
+1. 🔒 `(auto)` **<ruling>** (#<N>). …
 
 ## Route
 ### 1. ⚑ `<file:line>` (#<N>)
