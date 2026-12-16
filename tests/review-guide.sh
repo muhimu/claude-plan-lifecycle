@@ -75,6 +75,12 @@ check "(f) the thread query pages on pageInfo" grep -qF 'pageInfo{hasNextPage en
 check "(f) threads come back one line each, bodies capped" grep -qF -- '[.isResolved, .comments.nodes[0].path, (.comments.nodes[0].body[0:200])] | @tsv' <<<"$(section Compare)"
 check "(e) a check that did not run says so" grep -qF '"not checkable here", with the evidence "The check did not run."' <<<"$(section 'Check rulings')"
 check "(e) Write ranks the rulings again once checked" grep -qF 'rank again with their Checked status' "$cmd"
+# (o) each Decision shows its ruling's label
+check "(o) Write notes each ruling's label" grep -qF 'Note each ruling'"'"'s label: `(auto)`, `(user)`, or `unlabelled`' "$cmd"
+check "(o) Decision template carries the label" grep -qF '1. 🔒 `(auto)` **<ruling, a few words>.**' "$cmd"
+check "(o) stack template carries the label" grep -qF '1. 🔒 `(auto)` **<ruling>** (#<N>)' "$cmd"
+check "(o) Decisions carry the label, rank unchanged" grep -qF 'the label does not change the rank' "$cmd"
+check "(o) help explains the label" grep -qF 'unlabelled' <<<"$(awk '/^## Decisions$/{on=1;next} on&&/^## /{exit} on' "$help")"
 check "(f) Familiarity puts the README contact first under Ask" grep -qF 'Contact' <<<"$(section Familiarity)"
 check "(f) template has the Earlier threads line" grep -qF -- '- Earlier threads — <n> threads, <u> unresolved: <what they asked, one clause>' "$cmd"
 check "(f) help explains Earlier threads" grep -qF 'Earlier threads' <<<"$(awk '/^## Not in the body$/{on=1;next} on&&/^## /{exit} on' "$help")"
