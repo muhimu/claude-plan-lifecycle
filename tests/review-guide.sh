@@ -201,4 +201,33 @@ check "(r) Before you read lists the path as steps" grep -qF '1. <MAP step 1>' "
 check "(r) Before you read has one term per bullet" grep -qF -- '- *<term>:* <meaning, one or two short sentences>' "$cmd"
 check "(r) the brief's MAP is numbered steps" grep -qF '1. <who acts, and what it calls, one sentence>' "$brief"
 
+# (t) each Ask-the-author question is checked before it reaches the page
+stops="$(section 'Check stops')"
+sbrief="$(awk '/^## Stops brief$/{on=1;next} on&&/^## /{exit} on' "$brief")"
+order="$(grep -nE '^## (Filter|Check stops|Write)$' "$cmd" | cut -d: -f2 | tr '\n' ,)"
+check "(t) Check stops sits between Filter and Write" [ "$order" = "## Filter,## Check stops,## Write," ]
+check "(t) Check stops never hands the agent the PR body" grep -qF 'never the body or the threads' <<<"$stops"
+check "(t) Check stops passes the linked refs" grep -qF 'LINKS: <refs and URLs, or "none">' <<<"$stops"
+for result in answered narrowed open; do
+  check "(t) Check stops handles $result" grep -qF -- "- **$result:**" <<<"$stops"
+  check "(t) Stops brief defines $result" grep -qF -- "- **$result:**" <<<"$sbrief"
+done
+check "(t) an answered spot becomes a Ship line" grep -qF 'A spot becomes a `Ship` line' <<<"$stops"
+check "(t) a stop the reply leaves out stays open" grep -qF 'A stop that the reply leaves out is open' <<<"$stops"
+check "(t) the orchestrator never answers a question" grep -qF 'Never answer a question yourself' <<<"$stops"
+check "(t) Write waits for every stops agent" grep -qF 'Write waits for every stops' <<<"$stops"
+check "(t) brief has a Stops brief" grep -qx '## Stops brief' "$brief"
+check "(t) Stops brief output line" grep -qF 'STOP: <n> | answered | <the answer, one clause> | <evidence' "$brief"
+check "(t) Stops brief reads the pinned dependency version" grep -qF 'pins at `H`' <<<"$sbrief"
+check "(t) Stops brief reads linked PRs with GET calls only" grep -qF -- '`-F`, `--field`, `--raw-field` or `--input`' <<<"$sbrief"
+check "(t) Stops brief never reads later history of this repo" grep -qF 'Do not use gh on this repository' <<<"$sbrief"
+check "(t) Write forbids a none question" grep -qF 'Never write an `Ask the author` line that says "none"' "$cmd"
+check "(t) Write forbids a question the guide can read itself" grep -qF 'asks what the guide can read itself' "$cmd"
+check "(t) a doc is a stop only when Check stops kept it" grep -qF 'only when Check stops kept it' "$cmd"
+check "(t) Compare sends docs to Check stops" grep -qF 'is a candidate for Check stops' <<<"$(section Compare)"
+check "(t) the PR still cannot justify itself" grep -qF 'the PR cannot justify itself' <<<"$(section Filter)"
+check "(t) the Stack list places Check stops" grep -qF 'Check stops runs per target' "$cmd"
+check "(t) Finish counts answered stops" grep -qF '<a> answered by the guide' <<<"$(section Finish)"
+check "(t) help explains answered questions" grep -qF 'becomes a Ship line' <<<"$(awk '/^## Route$/{on=1;next} on&&/^## /{exit} on' "$help")"
+
 exit "$fail"

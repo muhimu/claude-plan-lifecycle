@@ -69,7 +69,8 @@ number: `anchor_pr` for a PR, `STACK_NUM` for a stack.
   `of-<bottom PR>` for a stack without one. `<head-sha>` given with `N` a
   stack → stop: "A head sha pins one PR; pass a PR number, not a stack."
   Resolve, Fetch, Previous guide, Dispatch, Compare and Check rulings run per target; Familiarity runs
-  once, over every target's files; Filter and Write cover the stack.
+  once, over every target's files; Filter and Write cover the stack, and
+  Check stops runs per target between them.
 
 ### Each PR
 
@@ -291,7 +292,7 @@ count and `<u>` the lines that start with `false`; the first comment's first
 200 characters say what it asked. The spot agent never sees them. List where BLIND and the body,
 commits or issue disagree: behaviour the PR does not mention, claims it does
 not carry out, scope beyond what it states. Note the docs BLIND names: each
-becomes a ⚑ stop in Write. Do not restate the intent; the reviewer has read the body.
+is a candidate for Check stops. Do not restate the intent; the reviewer has read the body.
 
 Then pull out what the reviewer must decide, from the body and commits:
 
@@ -376,6 +377,44 @@ In a stack, check each remaining spot of a lower slice against the top
 makes it **resolved**: it stays a ⚑ stop on its own slice's page, with
 "fixed in #<M>" in its `Why`, and moves to "Resolved across the stack" on
 the stack page. A spot whose code later slices build on stays a spot.
+
+## Check stops
+
+A stop sends the author a question. First check whether the guide can
+answer that question itself. The candidates are the spots that Filter kept,
+the lens spots, and the docs that BLIND names. In a stack, each target has
+the candidates of its own slice.
+
+Give each spot its `Ask the author` question, as Write says. A doc gets the
+question "Does this edit follow how R handles the same kind of edit, and
+does it agree with the code at H?"
+
+Then launch one `general-purpose` agent for each target that has
+candidates, all in one message. It gets the candidates and the
+`org/repo#N` refs and `org/repo` URLs that the body and the linked issue
+name, never the body or the threads:
+
+```
+Read ${CLAUDE_PLUGIN_ROOT}/references/review-guide-brief.md and follow its "## Stops brief".
+ROOT=<ROOT>  B=<B>  R=<R>  H=<H>  DEFAULT=<DEFAULT>
+LINKS: <refs and URLs, or "none">
+STOPS:
+1. <file:line> | <why> | <rule> | question: <question>
+```
+
+Its `STOP` lines give each stop one result:
+
+- **answered:** drop the stop. A spot becomes a `Ship` line in Ship or
+  block: the answer, then its evidence. A doc goes to Skip, with the
+  evidence as its reason. A doc that restates an ADR or another doc goes to
+  READ instead, with the focus "check that it matches <that ADR or doc>".
+- **narrowed:** keep the stop. Its `Ask the author` is the new question,
+  and its `Why` adds the answered part with its evidence.
+- **open:** keep the stop as it is.
+
+A stop that the reply leaves out is open. When an agent fails, all its stops
+are open. Never answer a question yourself. Write waits for every stops
+agent: an agent that is still running has not failed.
 
 ## Write
 
@@ -477,21 +516,28 @@ Unverified:
   body, lower stakes." No rulings: leave the section out. A ruling with no
   stated reason has no `Checked` line: there is nothing to check.
 - **Permanent after merge** lists PERMANENT items no Decision covers.
-- **Ship or block** lists what the body defers or leaves unverified, and
-  any dependency in another repo that the body or a ruling names. Each item
+- **Ship or block** lists what the body defers or leaves unverified, any
+  dependency in another repo that the body or a ruling names, and the stops
+  that Check stops answered. Each item
   opens with one call, in this order:
   - **Block:** the PR fails at launch without it: a missing grant, a merge
     order, a change in another repo.
   - **Ship unless:** it breaks something after merge, but there is still
     time to fix it.
   - **After merge:** only a live run can check it.
-  - **Ship:** a body claim a check confirmed, listed so the reviewer does
-    not check it again.
+  - **Ship:** a body claim that a check confirmed, or a stop that Check
+    stops answered, with its evidence (`file:line` or
+    `org/repo@<ref>:<path>:<line>`). It is listed so the reviewer does not
+    check it again.
 - **Route** holds the ⚑ stops only: the spots, ranked, then docs stops. A
   stop's heading is only the path, in backticks. Each label is its own bullet
   of one or two lines. `Ask the author` turns the stop into a question the
   author can answer without guessing what you want ("Keep X in Y? If so,
-  why there?").
+  why there?"). Ask only what is the author's choice, or what only a live
+  system can show. Never write an `Ask the author` line that says "none",
+  or one that asks what the guide can read itself: the code, `R`, a pinned
+  dependency, or a linked PR or issue. A stop with no such question left is
+  not a stop.
 - **Riskiest code** is the READ groups as one line each, each focus one question, in their ranked
   order: where a correctness tool should look hardest. They are not stops.
   Leave it out for a target whose findings are on the page; keep it when
@@ -512,11 +558,14 @@ Unverified:
 - **Earlier threads** only when the PR has review threads. In a stack, one
   line per slice that has them, tagged with its slice.
 - The PR adds or edits an ADR or doc: that doc is a ⚑ stop (unless already
-  a spot), **Rule:** "the PR edits the rules it is read against".
+  a spot) only when Check stops kept it, because the edit departs from how
+  `R` handles the same kind of edit or contradicts the code at `H`.
+  **Rule:** "the PR edits the rules it is read against". Otherwise the doc
+  is in Skip or READ.
 - No ⚑ stop and no Decision: the summary's clause is "Nothing needs your
   judgement." BLIND matches the body: append "Matches the body."
-- More than 5 spots: keep the first 5. The cap applies after Filter, over
-  the agent's spots and the lens spots together; a lens spot ranks with the
+- More than 5 spots: keep the first 5. The cap applies after Filter and Check stops,
+  over the agent's spots and the lens spots together; a lens spot ranks with the
   agent's spots by the same stakes, and at equal stakes after them.
 - A file of a dropped spot goes back into the READ group it fits.
 - Shorten globs in Skip (`gen/go/**`, `internal/*/fakes_test.go`).
@@ -628,7 +677,8 @@ Open `stack-<S>.html` for a stack, else `<N>.html`, with `open` on macOS (`uname
 is `Darwin`), else `xdg-open`; skip this when that command is not on PATH.
 
 Print one line:
-`<OWNER/REPO>#<N> (<MODE>): <d> decisions, <k> spots, <s> files to skim, <o> to read → <ROOT>/local/review-guide/<N>.html`.
+`<OWNER/REPO>#<N> (<MODE>): <d> decisions, <k> spots, <a> answered by the guide, <s> files to skim, <o> to read → <ROOT>/local/review-guide/<N>.html`.
+`<a>` counts the stops that Check stops answered.
 With `--review`, add `, <f> review findings (<c> confirmed)` before the
 arrow, or, when the review did not run, a second line:
 "--review skipped: <the tool's stop message>", or
