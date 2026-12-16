@@ -26,10 +26,9 @@ pr:
   follow-up docs) for the SAME unit of work carry the SAME slug. `reap-plans`
   groups files by slug and reaps a whole group together. Pick the slug once
   (kebab-case, e.g. `split-state-enum`) and reuse it verbatim on every related
-  file. A `-followups.md` stub written by `/execute-plan` carries its
-  parent's `slug`, `issue` and `pr` too: it is a local snapshot of the PR
-  body's Follow-ups section, re-stamped and reaped with its parent, and
-  `reap-plans` names it when it moves.
+  file. A `-followups.md` stub that an earlier version of `/execute-plan`
+  wrote carries its parent's `slug`, `issue` and `pr` too, so `reap-plans`
+  moves it with its parent and names it.
 - **issue** — the root issue the effort addresses. Bare number (`issue: 3178`)
   for an issue in the same repo; `org/repo#N` form for cross-repo. Shared
   across the slug group like `title`. Leave empty (`issue:`) only when the

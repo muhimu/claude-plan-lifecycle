@@ -16,8 +16,9 @@ as one group), checks each group's `pr:` merge state via `gh`, and for MERGED
 groups stamps `status: merged` into every member and moves them to
 `<plans-dir>/done/`. Groups with any `status: abandoned` member also move to
 `done/` (no PR check; status stays `abandoned`). Groups with no resolvable PR
-are left untouched. A `-followups.md` stub shares its parent's slug and PR,
-so it moves with the parent; the output names it on a `follow-ups` line.
+are left untouched. Earlier versions of `/execute-plan` wrote a `-followups.md` stub. It shares
+its parent's slug and PR, so it moves with the parent, and the output names
+it on a `follow-ups` line.
 
 Nothing runs the script on a schedule. `stamp-plans` runs its dry run each
 time a PR opens and prints a `hint:` line when plans can be archived.
