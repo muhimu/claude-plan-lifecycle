@@ -98,18 +98,27 @@ Sources:
   error-path guarantees are the ones tests skip most often.
 - **Review-thread replies** that say something was fixed.
 - **Another stack PR's description**, where it reports on this PR.
+- **The plan**, when `PLAN` is set: each task (`### Task …`) of `SLICE` is
+  one row with source `plan`. The claim is what the task says must be true
+  when it is done. Cite the task heading, such as `plan, Task 2.2`. With
+  `PLAN=none`, there are no plan rows.
 
 One ledger row per claim, or per group of claims one test covers. Cite the
-source: a description section or a short sha.
+source: a description section, a short sha, or `plan` with the task heading.
 
 With `PREV` set, map each claim to the old ledger row that proves it, or
-mark it new. A claim is new when no old row covers it: it comes from a new
+mark it new. Plan rows map like the others, by task heading. A claim is new when no old row covers it: it comes from a new
 commit, a new review-thread reply or a changed description. Drop an old row
 whose claim the PR no longer makes.
 
 ### 3. Re-prove each claim
 
 Use the strongest method that applies.
+
+A `plan` row is re-proved with the command its task names (its Proof or
+command line), run as written in `WT` under 3a. When the task names no
+command, use the strongest method below that fits the claim. A plan claim
+that no run can confirm is `not reproducible here`.
 
 With `PREV` set, re-prove only these claims:
 
