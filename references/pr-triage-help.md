@@ -53,9 +53,9 @@ Triage: needs-changes · impact medium · risk high · decisions none
 - **Why:** the tool proves claims; it does not make these calls for you.
 
 ## Auto rulings
-- **You see:** the rulings in the PR description that no human made. Each is labelled `(auto)` or `unlabelled`, with what the check found. A `(user)` ruling is not listed.
-- **How to read it:** the executor made an `(auto)` ruling without asking, so it is not settled. A finding may question it. A ruling in a decision area, such as api or security, is also under For a human. An `(auto)` ruling alone does not change the outcome. The author accepts it by editing it to `(user)` in the PR description.
-- **Why:** a choice nobody made should not pass as agreed.
+- **You see:** the rulings in the PR description that no human made. Each shows `(auto)` or `unlabelled`, with what the check found. A `(user)` ruling is not listed.
+- **How to read it:** no human made these rulings, so none is settled. A finding may argue that a ruling's choice was wrong. A ruling in a decision area, such as api or security, is also under For a human. An `(auto)` ruling alone does not change the outcome. To accept one, the author edits it to `(user)` in the PR description.
+- **Why:** nobody chose it, so a human should confirm it.
 
 ## Owner check
 - **You see:** only after a run with `--quiz`: the questions you were asked about this PR, each marked Understood or Gap, with your answer in a line.

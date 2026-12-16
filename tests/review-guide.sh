@@ -82,7 +82,7 @@ check "(o) stack template carries the label" grep -qF '1. 🔒 `<(auto)|(user)|u
 check "(o) Decisions carry the label, rank unchanged" grep -qF 'the label does not change the rank' "$cmd"
 decisions_help="$(awk '/^## Decisions$/{on=1;next} on&&/^## /{exit} on' "$help")"
 check "(o) help explains (auto), (user) and unlabelled" grep -qF 'shows `(auto)` when no human made it, `(user)` when a person did, or `unlabelled`' <<<"$decisions_help"
-check "(o) help explains how to accept an (auto) ruling" grep -qF 'editing it to `(user)`' <<<"$decisions_help"
+check "(o) help explains how to accept an (auto) ruling" grep -qF 'edits it to `(user)`' <<<"$decisions_help"
 check "(f) Familiarity puts the README contact first under Ask" grep -qF 'Contact' <<<"$(section Familiarity)"
 check "(f) template has the Earlier threads line" grep -qF -- '- Earlier threads — <n> threads, <u> unresolved: <what they asked, one clause>' "$cmd"
 check "(f) help explains Earlier threads" grep -qF 'Earlier threads' <<<"$(awk '/^## Not in the body$/{on=1;next} on&&/^## /{exit} on' "$help")"
