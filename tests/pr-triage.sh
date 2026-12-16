@@ -17,6 +17,7 @@ check "(a) it is left out when there are none" grep -qF 'Leave it out when there
 check "(a) an unlabelled ruling is shown as unlabelled and treated as (auto)" grep -qF 'treated as `(auto)`' "$brief"
 check "(a) step g may question an (auto) ruling" grep -qF 'its choice may be' "$brief"
 check "(a) only a (user) ruling is settled" grep -qF 'a `(user)` ruling or a known gap' "$brief"
+check "(a) Auto rulings is rebuilt every run, never carried" grep -qF 'rebuild `## Auto rulings` from the current PR description' "$brief"
 check "(a) an (auto) ruling alone changes no outcome" grep -qF 'ruling alone changes no outcome' "$brief"
 check "(a) one in a Decisions area is also a decision" grep -qF 'is also a decision in For a human' "$brief"
 check "(a) the old blanket rule is gone" not grep -qF "Never argue with the ruling's choice." "$brief"

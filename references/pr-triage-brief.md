@@ -443,6 +443,9 @@ Every revert and probe was undone. The worktree was clean at the end.
 - `## Auto rulings` has one bullet per `(auto)` or unlabelled ruling in the
   description, each with its step g result. Leave it out when there are none.
   A `(user)` ruling is not listed there.
+- With `PREV` set, rebuild `## Auto rulings` from the current PR description
+  every run. Never carry it. A finding that questioned a ruling now labelled
+  `(user)` becomes a Checked line, "accepted by the author".
 - With `PREV` set, a carried row keeps its old Result and adds
   `(carried from <PREV, 8 chars>)` after it, in place of any older carried
   mark. The Result still starts with its outcome word, and Totals count it
