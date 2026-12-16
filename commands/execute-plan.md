@@ -47,8 +47,7 @@ Run each check in order. On any failure, **stop**: print the message and end the
 
 This command executes against an **implementation plan**, not a design spec (suffix `-design.md`). The two are paired: the design captures rationale and decisions; the implementation captures the TDD-shaped steps the execution skill needs to drive. Implementation plans carry no fixed suffix — in practice they end in `-plan.md`, `-implementation.md`, or have no suffix at all. The only reliable discriminator is: same slug, not `-design.md`.
 
-Resolve the plans dir first — both paths below need it (Step 7a writes the
-follow-ups stub there). Per the plans-dir convention (`PLANS_DIR` env, else
+Resolve the plans dir first — both paths below need it. Per the plans-dir convention (`PLANS_DIR` env, else
 `git config plans.dir`, else `local/plans/`), through any symlink: in
 shared-plans worktree setups `local/` is a **symlink** to the main repo's
 `local/`, and `find` does not descend into it.
@@ -70,7 +69,7 @@ Otherwise auto-detect from the current branch:
    ```bash
    ls -1 "$PLANS_DIR"/*"${slug}"*.md 2>/dev/null
    ```
-4. Partition the matches: files ending in `-design.md` are **designs**; files ending in `-followups.md` (Step 7a's stubs) are skipped; every other match is an **implementation candidate** (whatever its suffix — `-plan.md`, `-implementation.md`, or none). Then decide:
+4. Partition the matches: files ending in `-design.md` are **designs**; files ending in `-followups.md` (stubs that earlier versions of this command wrote) are skipped; every other match is an **implementation candidate** (whatever its suffix — `-plan.md`, `-implementation.md`, or none). Then decide:
    - **Exactly one implementation candidate** → use it.
    - **Multiple implementation candidates** → list them via `AskUserQuestion` (header "Plan", multi-select disabled). If the user picks nothing, stop.
    - **No implementation candidate, but ≥1 design** → stop with: "Found design for `<slug>` but no implementation plan. Run brainstorming → writing-plans to create one first."
@@ -269,50 +268,77 @@ Per the plan-lifecycle convention: every plans file of the effort must carry the
 2. **No frontmatter** — stop: "Plan has no frontmatter — add it per the `plan-frontmatter` skill, then stamp with `stamp-plans -f <plan> <PR_NUM>`."
 3. If the plans dir is gitignored (the default `local/` convention), the stamp needs no commit — `reap-plans` reads it from the filesystem in any worktree. If your plans dir is tracked in git, commit the stamped file(s) to the branch instead.
 
-## Step 7a — Write the follow-ups stub
+## Step 7a — Settle the follow-ups
 
-Skip this step when `FOLLOWUPS` and `ADR_IMPACTS` are both empty. Each
-`ADR_IMPACTS` entry becomes a stub item too — changing a settled ADR needs a
-plan of its own.
+The PR body is the only record of the follow-ups, and nothing prompts the
+user to read them after the merge. So ask now, while the user still has the
+run in mind.
 
-Otherwise write `$PLANS_DIR/<today YYYY-MM-DD>-<slug>-followups.md`, where
-`<slug>` is the plan's frontmatter `slug`. If that file already exists (a
-re-run), append only the items not already in it instead of overwriting. No confirmation — it is
-a local file the user triages later.
+**List.** Number the items: every `FOLLOWUPS` entry, then every
+`ADR_IMPACTS` entry. An ADR impact is an item because changing a settled ADR
+needs a plan of its own. An entry that already ends in ` → <issue ref>` is
+settled: leave it out. If no item is left, skip the rest of this step.
+Propose one action for each item:
 
-```markdown
----
-title: Follow-ups from <PLAN_TITLE>
-slug: <slug>
-issue: <the plan's frontmatter `issue`, copied as written; empty when it has none>
-status: draft
-pr: <the PR number Step 7 stamped into the plan>
----
-# Follow-ups from <PLAN_TITLE>
+- **Issue:** open an issue for it. Propose it for an `other repo` item (the
+  issue goes to that repo), for an ADR impact, and for a `look` item that
+  describes a defect or work to do.
+- **Leave:** keep the entry in the PR body for the reviewers. Propose it for
+  a `live test` item, a `plan` item, and a `look` item that is a question.
+- **Fix:** fix it in this PR. Offer it only for a `look` item in this repo,
+  and never propose it: the run already fixed what it could fix safely.
+- **Drop:** remove the entry. Never propose it, and never offer it for an
+  ADR impact: its entry is a ruling, which stays in the PR body.
 
-Parent plan: <basename of PLAN_PATH> · PR <PR URL> · Issue <ISSUE_REF, or "none">
+Print the list:
 
-Discovered during execution and deliberately not done. Triage, then turn
-what survives into a plan (brainstorming → writing-plans). A snapshot from
-when the PR opened: `/pr-fix` later removes fixed entries from the PR body
-only, so check the body when you triage. `reap-plans` archives this file
-with the parent plan once the PR merges.
-
-## <one-liner of item 1>
-
-<the item as returned — its group, source tags, and any `(corrected: …)` note>
-
-## <one-liner of item 2>
-...
+```
+Follow-ups of #<PR_NUM>:
+1. [look] <one-liner>          → issue in <owner/repo>
+2. [other repo] <one-liner>    → issue in <owner/repo>
+3. [live test] <one-liner>     → leave
+4. [ADR impact] <one-liner>    → issue in <owner/repo>
 ```
 
-The stub carries the parent's `slug`, `issue` and `pr`: it is a local
-snapshot, and the PR body's Follow-ups section is the record. The shared
-slug keeps `stamp-plans` re-stamping it with the parent, and `reap-plans`
-archives it with the parent once the PR merges, naming it on a `follow-ups`
-line so open items get a look. It opens no PR of its own, so the inherited
-`issue` asks for no second `Closes`. Step 2 never picks it as a plan to
-execute (it skips `-followups.md`).
+**Ask.** Use `AskUserQuestion` (header "Follow-ups"): "What should happen to
+these <n> follow-ups?" with the options "Apply as listed (Recommended)",
+"Decide one by one" and "Leave all".
+
+- **Decide one by one:** ask one question per item, at most four questions
+  in a call. An item's options are the actions that apply to it, the proposed
+  one first.
+- **A reply through Other** is a change to the list: apply it, print the list
+  again and ask again.
+- **No answer:** if no user is attached to the run, or the user gives no
+  answer, leave every item.
+
+**Act.**
+
+Take the items marked issue one at a time:
+
+1. **Issue.** Write the one-liner to a title file and the body to a body
+   file, then run
+   `gh issue create -R <owner/repo> --title "$(cat <title file>)" --body-file <body file>`.
+   The files keep backticks and `$` in the text away from the shell. The
+   body is the item in full, then `Found while working on <PR URL>.` It is
+   public-facing: no plans-dir paths. If the item's repo does not resolve to
+   an `owner/repo`, or the command fails, leave the item and say so in the
+   report.
+2. **Body.** Right after each issue is created, link it in the body, so a
+   run that stops part-way never leaves an issue that the body does not
+   name. Write the body as it is now to a file
+   (`gh pr view <PR_NUM> --json body -q .body > <file>`), append
+   ` → <issue ref>` to the item's entry (`#N` for this repo,
+   `owner/repo#N` for another; for an ADR impact the entry is its bullet
+   under `## Rulings`), and run `gh pr edit <PR_NUM> --body-file <file>`.
+   If the edit fails, name the issue and its entry in the report, so the
+   user can link it by hand.
+
+Then remove the dropped entries in one more edit the same way: each dropped
+entry, then a group label with no bullets left, then the `## Follow-ups`
+heading when no entry is left.
+
+Keep the items marked fix as `FIX_ITEMS`. Step 8 prints the command that fixes them.
 
 ## Step 8 — Report
 
@@ -324,11 +350,18 @@ PR: <PR URL> (#<PR_NUM>, draft)
 $TEST_CMD: passed
 $LINT_CMD: passed
 Plan stamped with PR number.
-Follow-ups: <stub path> (<n> items)   # or "Follow-ups: none"
+Follow-ups: <n>: <a> issues (<refs>), <b> to fix, <c> dropped, <d> left in the PR body   # or "Follow-ups: none"
 ADR impact: ADR-<NNNN> <how>          # one line per ADR_IMPACTS entry; omit when none
 ```
 
 That's the entire output. No JSON sidecar, no aggregation.
+
+When `FIX_ITEMS` is not empty, add one line to the report for the user to
+run: `/plan-lifecycle:pr-fix <PR_NUM> Fix these Follow-ups entries: <the
+one-liners of FIX_ITEMS>`. This command does not run it: `/pr-fix` posts
+thread replies and, on a stack, `/restack` pushes with
+`--force-with-lease`, which the Hard rules below forbid here. `/pr-fix`
+fixes the entries, verifies, pushes and removes them from the body.
 
 ## Stacked execution (replaces Steps 4–7 when SLICES is non-empty)
 
@@ -365,7 +398,7 @@ For each slice N = 1..M in order, the slice is **already done** iff both:
 For each done slice, read `RULINGS[N]` and `FOLLOWUPS[N]` back from its PR
 body's `## Rulings` and `## Follow-ups` sections (empty when absent; an entry's
 bold group label gives its group), so S3's
-de-duplication and S5's stub see every slice, not only this run's.
+de-duplication and S5's follow-ups step see every slice, not only this run's.
 
 Let `R` be the first slice that is not already done (R = M+1 if all are done;
 skip straight to S5). If R > 1, run `git checkout "BRANCH[R-1]"` so slice R
@@ -417,7 +450,7 @@ is already done.
    wherever it appears; the subtraction below is a backstop. Set
    `RULINGS[N]` = the kept rulings, tags removed, minus every entry
    already in `RULINGS[1..N-1]`, and `FOLLOWUPS[N]` = the kept follow-ups, tags
-   removed, minus every entry already in `FOLLOWUPS[1..N-1]`. `ADR_IMPACTS` for the S5 report and stub is the
+   removed, minus every entry already in `FOLLOWUPS[1..N-1]`. `ADR_IMPACTS` for S5 is the
    `ADR impact` entries of `RULINGS[1..M]`.
 3. **Verify** — identical to Step 4 (`$TEST_CMD`, `$LINT_CMD`, halt-on-red),
    capturing `TEST_TAIL[N]` / `LINT_TAIL[N]`. On red, stop: "Slice <N>
@@ -551,9 +584,12 @@ Stamp the **tip PR only**, exactly per Step 7's procedure, with
 `<PR_NUM[M]>` as the number (tip merges last under the squash cascade, so
 tip-merged ⇔ whole stack merged; `reap-plans` unchanged).
 
-Then write the follow-ups stub per Step 7a over `FOLLOWUPS[1..M]` and the
-`ADR_IMPACTS` of `RULINGS[1..M]` (done slices' entries were read back in S2),
-linking every stack PR in the header and noting each item's slice.
+Then settle the follow-ups per Step 7a over `FOLLOWUPS[1..M]` and the
+`ADR_IMPACTS` of `RULINGS[1..M]` (done slices' entries were read back in S2).
+Name each item's PR in the list, and edit the body of the PR that lists the
+entry. When `FIX_ITEMS` is not empty, add the `/pr-fix` line to the final report
+as Step 8 says, with the stack as the target: `STACK_URL` when it is set,
+else the tip PR number.
 
 Final report:
 
@@ -563,7 +599,7 @@ Stack opened (<M> draft PRs, native stack #<STACK_NUM> <STACK_URL>):   # or "no 
 #<PR_NUM[2]>  <slice 2 title>   base: <BRANCH[1]>   test/lint: passed
 ...
 Plan stamped with tip PR #<PR_NUM[M]>.
-Follow-ups: <stub path> (<n> items)   # or "Follow-ups: none"
+Follow-ups: <n>: <a> issues (<refs>), <b> to fix, <c> dropped, <d> left in the PR bodies   # or "Follow-ups: none"
 ADR impact: ADR-<NNNN> <how>          # one line per ADR_IMPACTS entry; omit when none
 Merging is a cascade: after each squash-merge, run /restack in this
 worktree — it rebases the surviving branches, verifies the tip, and
@@ -577,8 +613,8 @@ retargets the next PR to `$DEFAULT_BRANCH`.
 - **Never push to the default branch.** Only pushes the current feature branch via `git push -u`.
 - **No `--force` push, no `--force-with-lease`, no `--no-verify`.** Plain commits, plain pushes; the repo's conventions govern message format.
 - **Halt-on-red.** Tests or lint red, or a Step 5a plan-reference hit, means stop. Do not fix forward, do not retry.
-- **No GitHub mutations beyond `gh pr create --draft`, `gh pr view`/`gh pr list` (read-only), and — stacked mode only — the S4 `gh stack link` and `gh pr edit` on bodies of PRs this stack created.** No auto-merge, no comment posting, no thread resolution.
-- **Plan file is read for execution but never rewritten except to stamp the PR number** (frontmatter `pr:` field). No content edits. The only new plans-dir file is the Step 7a follow-ups stub.
+- **No GitHub mutations beyond `gh pr create --draft`, `gh pr view`/`gh pr list` (read-only), Step 7a's `gh issue create` for the items the user chose and its `gh pr edit` on this run's PR bodies, and — stacked mode only — the S4 `gh stack link` and `gh pr edit` on bodies of PRs this stack created.** No auto-merge, no comment posting, no thread resolution.
+- **Plan file is read for execution but never rewritten except to stamp the PR number** (frontmatter `pr:` field). No content edits, and no new file in the plans dir.
 - **Stop semantics:** print the indicated message and end the turn. Do not advance to subsequent steps.
 - **Stacked mode:** slice branches are created only by the session
   running this command, which owns its dedicated worktree, never by a
