@@ -269,7 +269,7 @@ if [ -x "$chrome" ]; then
     "$chrome" --headless=new --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$tmp/q/triage/16.html" > "$tmp/dom" 2>/dev/null
     check "(q) an Auto rulings section gets an id" grep -qF '<h2 id="auto-rulings">' "$tmp/dom"
     check "(q) the toc links to Auto rulings" grep -qF 'href="#auto-rulings"' "$tmp/dom"
-    check "(q) an Auto rulings bullet renders as a list item" grep -qF 'unlabelled a ruling. Held.' "$tmp/dom"
+    check "(q) an Auto rulings bullet renders as a list item" grep -qE '<li[^>]*>(<p>)?unlabelled a ruling\. Held\.' "$tmp/dom"
 
     printf '# #13 x\n\n## Notes\n\na\n\n## Notes\n\nb\n\n## 🔒\n\nc\n\n## Page\n\nd\n\n## Md\n\ne\n' > "$tmp/review-guide/13.md"
     "$root/bin/render-report" "$tmp/review-guide/13.md" >/dev/null
