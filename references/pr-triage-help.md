@@ -21,7 +21,7 @@ Triage: needs-changes · impact medium · risk high · decisions none
 - **Why:** the change in a paragraph, without retelling the diff.
 
 ## Claim ledger
-- **You see:** one row per claim: the claim and where it was made, how it was re-proved, and the result.
+- **You see:** one row per claim: the claim and where it was made (the description, a commit, or the PR's plan), how it was re-proved, and the result.
 - **How to read it:** green is reproduced, red is failed, a hollow dot is not reproducible here (it needs something this machine lacks). A qualifier after "reproduced" says what held only partly. Totals sit under the table. On this page you can show only the failed and not-reproducible rows.
 - **Why:** every verdict on the page traces back to a row here.
 - **Carried rows:** a row that ends `(carried from <8>)` was proved in an earlier run, and the change since touched none of its files. It keeps its old result. Rows proved without a test (a revert, a probe, a runtime check) are proved again whenever code changed. The PR's named commands and the profile's test command still ran again as a check on the carried rows. A carried row whose test fails there is proved again, not carried. Totals count each under its outcome word, and `<c> carried from <8>` says how many of those were carried.
@@ -49,7 +49,7 @@ Triage: needs-changes · impact medium · risk high · decisions none
 
 ## For a human
 - **You see:** the decisions a person has to make, by area: api, database, security, architecture or other, each with the options and a recommendation.
-- **How to read it:** a decision is a choice that is expensive to undo, not every change in that area.
+- **How to read it:** a decision is a choice that is expensive to undo, not every change in that area. One that ends `(no plan line or ruling covers it)` is a change that the PR's plan and rulings do not mention.
 - **Why:** the tool proves claims; it does not make these calls for you.
 
 ## Auto rulings
@@ -71,6 +71,6 @@ Triage: needs-changes · impact medium · risk high · decisions none
    - Read: `queue/worker.go:88`. The send can block on a slow listener.
 
 ## Checked / Not checked
-- **You see:** Checked lists what was verified and produced no finding, such as earlier review threads, problems that are also on the base, and findings fixed higher in a stack. Not checked lists what could not be proven here, each with the next step to prove it.
+- **You see:** Checked lists what was verified and produced no finding, such as earlier review threads, problems that are also on the base, and findings fixed higher in a stack. Not checked lists what could not be proven here, each with the next step to prove it. A PR with no plan found gets one line there. This is normal for a colleague's PR, because plans are local.
 - **How to read it:** Not checked is as important as the findings: it is what nobody has proven yet.
 - **Why:** you see exactly where the evidence stops.
