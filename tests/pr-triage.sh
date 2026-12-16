@@ -48,8 +48,10 @@ check "(c) no plan, no plan rows" grep -qF 'there are no plan rows' "$brief"
 check "(c) plan rows map to old rows with PREV" grep -qF 'Plan rows map like the others' "$brief"
 
 # (d) a decision that nothing covers is named
-check "(d) an uncovered Decisions-area change is a For a human decision" grep -qF 'that no plan task, no line of' "$brief"
+check "(d) an uncovered Decisions-area change is a For a human decision" grep -qF 'that no line of `PLAN`, no line' "$brief"
 check "(d) its text ends with the fixed phrase" grep -qF '(no plan line or ruling covers it)' "$brief"
-check "(d) without a plan it adds nothing" grep -qF 'this adds nothing.' "$brief"
+check "(d) the agent reads the whole plan" grep -qF 'whole `PLAN`, and `DESIGN` for context' "$brief"
+check "(d) SLICE only chooses the claims" grep -qF 'only chooses which tasks' "$brief"
+check "(d) without a plan it adds nothing" grep -qF 'With `PLAN=none`, this adds nothing.' "$brief"
 
 exit "$fail"
