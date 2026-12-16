@@ -452,9 +452,10 @@ is already done.
    the returned entries that carry the `PR <N> · ` tag, and remove that tag
    wherever it appears; the subtraction below is a backstop. Set
    `RULINGS[N]` = the kept rulings, tags removed, minus every entry
-   already in `RULINGS[1..N-1]` (labels stay as written: the skill's
-   entries get theirs when the body is built, below), and `FOLLOWUPS[N]` = the kept follow-ups, tags
-   removed, minus every entry already in `FOLLOWUPS[1..N-1]`. `ADR_IMPACTS` for S5 is the
+   already in `RULINGS[1..N-1]`, and `FOLLOWUPS[N]` = the kept follow-ups, tags
+   removed, minus every entry already in `FOLLOWUPS[1..N-1]`. Compare entries
+   without their leading label. Here labels stay as written: the skill's
+   entries get theirs when the body is built, below. `ADR_IMPACTS` for S5 is the
    `ADR impact` entries of `RULINGS[1..M]`.
 3. **Verify** — identical to Step 4 (`$TEST_CMD`, `$LINT_CMD`, halt-on-red),
    capturing `TEST_TAIL[N]` / `LINT_TAIL[N]`. On red, stop: "Slice <N>
