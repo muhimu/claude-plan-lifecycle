@@ -270,8 +270,6 @@ Per the plan-lifecycle convention: every plans file of the effort must carry the
 
 ## Step 7a — Settle the follow-ups
 
-Skip this step when `FOLLOWUPS` and `ADR_IMPACTS` are both empty.
-
 The PR body is the only record of the follow-ups, and nothing prompts the
 user to read them after the merge. So ask now, while the user still has the
 run in mind.
@@ -279,7 +277,8 @@ run in mind.
 **List.** Number the items: every `FOLLOWUPS` entry, then every
 `ADR_IMPACTS` entry. An ADR impact is an item because changing a settled ADR
 needs a plan of its own. An entry that already ends in ` → <issue ref>` is
-settled: leave it out. Propose one action for each item:
+settled: leave it out. If no item is left, skip the rest of this step.
+Propose one action for each item:
 
 - **Issue:** open an issue for it. Propose it for an `other repo` item (the
   issue goes to that repo), for an ADR impact, and for a `look` item that
@@ -288,7 +287,8 @@ settled: leave it out. Propose one action for each item:
   a `live test` item, a `plan` item, and a `look` item that is a question.
 - **Fix:** fix it in this PR. Offer it only for a `look` item in this repo,
   and never propose it: the run already fixed what it could fix safely.
-- **Drop:** remove the entry. Never propose it.
+- **Drop:** remove the entry. Never propose it, and never offer it for an
+  ADR impact: its entry is a ruling, which stays in the PR body.
 
 Print the list:
 
@@ -314,21 +314,31 @@ these <n> follow-ups?" with the options "Apply as listed (Recommended)",
 
 **Act.**
 
-1. **Issue.** Run
-   `gh issue create -R <owner/repo> --title "<one-liner>" --body-file <file>`.
-   The body is the item in full, then `Found while working on <PR URL>.` It
-   is public-facing: no plans-dir paths. If the item's repo does not resolve
-   to an `owner/repo`, or the command fails, leave the item and say so in the
+Take the items marked issue one at a time:
+
+1. **Issue.** Write the one-liner to a title file and the body to a body
+   file, then run
+   `gh issue create -R <owner/repo> --title "$(cat <title file>)" --body-file <body file>`.
+   The files keep backticks and `$` in the text away from the shell. The
+   body is the item in full, then `Found while working on <PR URL>.` It is
+   public-facing: no plans-dir paths. If the item's repo does not resolve to
+   an `owner/repo`, or the command fails, leave the item and say so in the
    report.
-2. **Body.** Write the body as it is now to a file
-   (`gh pr view <PR_NUM> --json body -q .body > <file>`) and change only these
-   lines. Append ` → <issue ref>` to each entry that got an issue: `#N` for
-   this repo, `owner/repo#N` for another. For an ADR impact the entry is its
-   bullet under `## Rulings`. Remove each dropped entry, then a group label
-   with no bullets left, then the `## Follow-ups` heading when no entry is
-   left. Run `gh pr edit <PR_NUM> --body-file <file>`. Skip the edit when
-   nothing changed.
-3. **Fix.** Keep the items as `FIX_ITEMS`. Step 8 hands them to `/pr-fix`.
+2. **Body.** Right after each issue is created, link it in the body, so a
+   run that stops part-way never leaves an issue that the body does not
+   name. Write the body as it is now to a file
+   (`gh pr view <PR_NUM> --json body -q .body > <file>`), append
+   ` → <issue ref>` to the item's entry (`#N` for this repo,
+   `owner/repo#N` for another; for an ADR impact the entry is its bullet
+   under `## Rulings`), and run `gh pr edit <PR_NUM> --body-file <file>`.
+   If the edit fails, name the issue and its entry in the report, so the
+   user can link it by hand.
+
+Then remove the dropped entries in one more edit the same way: each dropped
+entry, then a group label with no bullets left, then the `## Follow-ups`
+heading when no entry is left.
+
+Keep the items marked fix as `FIX_ITEMS`. Step 8 prints the command that fixes them.
 
 ## Step 8 — Report
 
@@ -346,11 +356,12 @@ ADR impact: ADR-<NNNN> <how>          # one line per ADR_IMPACTS entry; omit whe
 
 That's the entire output. No JSON sidecar, no aggregation.
 
-When `FIX_ITEMS` is not empty, invoke `/plan-lifecycle:pr-fix` with the
-`Skill` tool after the report, with the arguments
-`<PR_NUM> Fix these Follow-ups entries: <the one-liners of FIX_ITEMS>`. It
-fixes them, verifies, pushes and removes the fixed entries from the body. It
-also handles the review comments that are already on the PR.
+When `FIX_ITEMS` is not empty, add one line to the report for the user to
+run: `/plan-lifecycle:pr-fix <PR_NUM> Fix these Follow-ups entries: <the
+one-liners of FIX_ITEMS>`. This command does not run it: `/pr-fix` posts
+thread replies and, on a stack, `/restack` pushes with
+`--force-with-lease`, which the Hard rules below forbid here. `/pr-fix`
+fixes the entries, verifies, pushes and removes them from the body.
 
 ## Stacked execution (replaces Steps 4–7 when SLICES is non-empty)
 
@@ -576,9 +587,9 @@ tip-merged ⇔ whole stack merged; `reap-plans` unchanged).
 Then settle the follow-ups per Step 7a over `FOLLOWUPS[1..M]` and the
 `ADR_IMPACTS` of `RULINGS[1..M]` (done slices' entries were read back in S2).
 Name each item's PR in the list, and edit the body of the PR that lists the
-entry. After the final report, hand `FIX_ITEMS` to `/pr-fix` as Step 8 says,
-with the stack as the target: `STACK_URL` when it is set, else the tip PR
-number.
+entry. When `FIX_ITEMS` is not empty, add the `/pr-fix` line to the final report
+as Step 8 says, with the stack as the target: `STACK_URL` when it is set,
+else the tip PR number.
 
 Final report:
 
