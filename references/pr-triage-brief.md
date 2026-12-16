@@ -214,7 +214,8 @@ known gap is still real. Never argue with the choice of a `(user)` ruling. An
 questioned by a finding, and each one goes into the report's Auto rulings
 section with the result of this check. A ruling with no label is shown as
 `unlabelled` and treated as `(auto)`. One that sits in a Decisions area
-(api, database, security, architecture) is also a decision in For a human.
+(by the profile; by default api, database, security, architecture)
+is also a decision in For a human.
 
 **h. Facts.** Numbers, counts, coverage, stack tables and bases in the
 description: compare them with what you measured or what GitHub shows.
