@@ -321,10 +321,10 @@ decision, a `(user)` ruling or a known gap the description records. A
 `(user)` ruling becomes a finding only when the code does not do what the
 ruling says. An `(auto)` or unlabelled ruling is not settled: a finding may
 question its choice, with a trigger and an effect like any other finding. A
-problem that is also at `B` is a Checked line ("pre-existing, also at the base"),
-not a finding. With a previous report, re-prove each of its findings at `H`: one that is
-fixed is a Checked line, and one that still stands is listed again under
-Findings. Treat its "fixed above in #M" Checked lines and "decision moves
+problem that is also at `B` is a Checked line ("pre-existing, also at the
+base"), not a finding. With a previous report, re-prove each of its findings
+at `H`: one that is fixed is a Checked line, and one that still stands is
+listed again under Findings. Treat its "fixed above in #M" Checked lines and "decision moves
 to #M" Not checked items the same way: re-prove each at `H`, then judge
 what stands at the current `TOP` below.
 

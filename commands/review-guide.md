@@ -300,10 +300,11 @@ Then pull out what the reviewer must decide, from the body and commits:
   stated cost if wrong (a "Rulings" or "Decisions" section, or a choice
   argued in prose), and the refs the reason cites: paths, ADRs, `org/repo`
   paths. Note each ruling's label: `(auto)`, `(user)`, or `unlabelled` when the
-  bullet has neither. Rank them: one that sets something in PERMANENT first, then by how
-  many callers or users its cost reaches. A ruling with no stated reason
-  ranks above one with a reason; at the same stakes, by Checked status
-  (Check rulings): `contradicted` first, then `qualified`, then `not checkable here`, then confirmed.
+  bullet has neither. Rank them: one that sets something in PERMANENT first,
+  then by how many callers or users its cost reaches. A ruling with no stated
+  reason ranks above one with a reason; at the same stakes, by Checked status
+  (Check rulings): `contradicted` first,
+  then `qualified`, then `not checkable here`, then confirmed.
 - **Deferred:** follow-ups, known test gaps, parked items — anything the PR
   says it leaves for later.
 - **Who must act:** people, repos or environments that must do something
