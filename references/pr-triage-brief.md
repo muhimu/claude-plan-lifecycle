@@ -405,6 +405,11 @@ The outcome is the first that applies:
 An `(auto)` ruling alone changes no outcome, or no PR would ever be `ready`.
 It sets a decision only when it sits in a Decisions area.
 
+With a `PLAN`, a change in a Decisions area that no plan task, no line of
+`DESIGN` and no ruling in the PR description covers is also a decision in For
+a human. Its text ends with "(no plan line or ruling covers it)". With
+`PLAN=none`, this adds nothing.
+
 ### 6. Write the report
 
 Write it to the report path, about 80 lines at most:
