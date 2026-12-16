@@ -23,13 +23,17 @@ command -v jq > /dev/null 2>&1 || { echo "SKIP: jq not installed"; exit 0; }
 # fixture under $GH_FIX/<basename of cwd>/ wins over one under $GH_FIX/.
 mkdir "$tmp/bin"
 cat > "$tmp/bin/gh" <<'GH'
-#!/usr/bin/env bash
-key="$(printf '%s_' "$@" | tr '/#,' '___' | tr -cd 'A-Za-z0-9_.-')"
-key="${key%_}"
+#!/bin/bash
+# Builtins only, and /bin/bash without env: this runs some 300 times, and
+# every exec costs.
+LC_ALL=C
+IFS=_; key="$*"; unset IFS
+key="${key//[\/#,]/_}"
+key="${key//[^A-Za-z0-9_.-]/}"
 [ -z "${GH_HOST:-}" ] || echo "$GH_HOST" >> "$GH_FIX/hosts"
-for d in "$GH_FIX/$(basename "$PWD")" "$GH_FIX"; do
-  if [ -f "$d/$key.err" ]; then cat "$d/$key.err" >&2; exit 1; fi
-  if [ -f "$d/$key" ]; then cat "$d/$key"; exit 0; fi
+for d in "$GH_FIX/${PWD##*/}" "$GH_FIX"; do
+  if [ -f "$d/$key.err" ]; then printf '%s\n' "$(< "$d/$key.err")" >&2; exit 1; fi
+  if [ -f "$d/$key" ]; then printf '%s\n' "$(< "$d/$key")"; exit 0; fi
 done
 echo "fake gh: no fixture $key" >&2
 exit 97
