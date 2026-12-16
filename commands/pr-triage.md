@@ -172,8 +172,9 @@ changed. First match wins:
 
   The report already describes this head, base and text. This target is
   **unchanged**. Launch no agent for it (see Dispatch).
-- The old head is `H`, but the body or a thread changed after the report:
-  `PREV=<old H, full sha>`. The delta is empty, so the agent proves the new
+- The old head is `H`, but the body or a thread changed after the report, or
+  a plan file was modified after it (compare its modification time the same
+  way): `PREV=<old H, full sha>`. The delta is empty, so the agent proves the new
   claims, the old findings and the named commands, and carries the rest.
 - Otherwise `PREV=<old H, full sha>`. The run is incremental: the delta is
   `git diff <old H> <H>`. This holds after a force-push or an amend too,
@@ -197,20 +198,28 @@ PLANS_DIR="${PLANS_DIR:-$(git config --get plans.dir 2>/dev/null || echo local/p
 PLANS_DIR="$(realpath "$PLANS_DIR" 2>/dev/null)"
 ```
 
+When `PLANS_DIR` is not a directory, there is no plan to find.
+
 `TIP_PR` is the number of the last slice in `SLICES`, or the target's own
 number when not stacked. `PLAN` is the one file in `PLANS_DIR` that is not a
-`-design.md` file and whose frontmatter has `pr: <N>` or `pr: <TIP_PR>`:
+`-design.md` file and whose frontmatter has `pr: <N>` or `pr: <TIP_PR>`.
+Fill the real numbers into the pattern. Read only the frontmatter: the
+first line must be `---`, and the block ends at the next `---`, so a body
+line cannot match:
 
 ```bash
-for f in "$PLANS_DIR"/*.md; do
+[ -d "$PLANS_DIR" ] && for f in "$PLANS_DIR"/*.md; do
   case "$f" in *-design.md) continue ;; esac
+  [ "$(head -n 1 "$f")" = '---' ] || continue
   sed -n '2,/^---$/p' "$f" | grep -qxE "pr: (<N>|<TIP_PR>)" && echo "$f"
 done
 ```
 
 - **One file** → `PLAN` is that file. `SLICE` is its heading `## PR <P>:`,
   where `P` is the target's position in the stack. A plan with no `## PR N:`
-  headings is one PR: `SLICE` is `whole plan`. `DESIGN` is the file in
+  headings is one PR: `SLICE` is `whole plan`. A plan with `## PR N:`
+  headings but none for this PR's position, or an undefined `P`, gives
+  `PLAN=none (no slice for this PR in <plan>)`. `DESIGN` is the file in
   `PLANS_DIR` that ends in `-design.md` and has the same `slug:`, or `none`.
 - **No file, or more than one** → `PLAN=none (no plan found)` or
   `PLAN=none (more than one plan names this PR)`. This is normal, for example
