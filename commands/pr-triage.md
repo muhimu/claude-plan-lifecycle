@@ -246,11 +246,11 @@ Stack #<S>, <n> open PRs, #<bottom> → #<top>, top head <TOP, 8 chars>, base <D
 
 ## Across slices
 
-1. **<one issue that spans slices>** (#<N>, used by #<M>) — <evidence from each slice's report>. Fix in #<K>: <what>.
+1. **<one issue that spans slices>** (#<N>, used by #<M>). <evidence from each slice's report>. Fix in #<K>: <what>.
 
 ## Stack-wide
 
-1. <a fact that holds on two or more slices: a CI gap, a flake, an environment Not checked item> (#<N>, #<M>) — <next step, when it is Not checked>
+1. <a fact that holds on two or more slices: a CI gap, a flake, an environment Not checked item> (#<N>, #<M>). Next step: <the step, when it is Not checked>.
 
 ## Handed up
 
@@ -273,6 +273,9 @@ Stack #<S>, <n> open PRs, #<bottom> → #<top>, top head <TOP, 8 chars>, base <D
 - **Stack-wide:** the same fact in two or more reports, written once with
   the slices it came from.
 - **Handed up:** the Handed-up deferrals results.
+- Write the prose by the rules in step 6 of the brief: one idea per
+  sentence, no semicolons, no dash between clauses. Keep the ` — ` in a
+  Handed up row: render-report lays out the row with it.
 - Leave out a section with nothing in it. Never merge the slices' For a human
   or Owner check sections here: they stay on the slice tabs.
 
@@ -302,7 +305,7 @@ worktrees are gone: read code with
 
 1. each decision under `## For a human`;
 2. each Must-fix or Should-fix finding;
-3. a ledger row that `failed`, or is `reproduced; wiring untested`;
+3. a ledger row that `failed`, or is `reproduced, wiring untested`;
 4. fewer than 2 so far: one on the core behaviour change in the Summary.
 
 Read the code behind each first. Ask about behaviour, edge cases, failure
@@ -340,7 +343,7 @@ Asked <date> at head <headRefOid, 8 chars>: <u> understood, <g> gaps.
    - Answer: <one-line paraphrase>
 2. **Gap:** <question>
    - Answer: <one-line paraphrase, or "handed back">
-   - Read: `<file:line>` — <what it shows>
+   - Read: `<file:line>`. <what it shows>.
 ```
 
 A new `/pr-triage` run rewrites the report, and the section with it.

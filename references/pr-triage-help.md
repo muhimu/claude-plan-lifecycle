@@ -9,7 +9,7 @@ This page proves what a PR claims by running it, so you can trust a PR you canno
 - **You see:** tiles for the outcome, impact, risk and decisions, then the PR (its number links to it on GitHub), its place in a stack, and the head and base commits.
 - **How to read it:** the outcome is `needs-changes` (a finding is open), `needs-human` (nothing for the author, but a decision is yours) or `ready`. Impact is what it costs if the change is wrong after merge; risk is the chance it breaks. Both are low, medium or high, by the repository's triage profile when it has one. A stack's page opens on a Stack tab: the worst outcome of its slices (`incomplete` when a slice has no report, or one for an older head), their highest impact and risk and their findings count, a row per slice (its number opens that slice's tab), issues that span slices, facts true of the whole stack (a CI gap, a flake) said once, and checks a slice handed up to another. The slice tabs still repeat those facts.
 - **Why:** one line tells you whether to merge, decide or send it back.
-- **Run mode:** one line under the header says how this run started. `Incremental from <8>: <d> files changed; <p> rows re-proved, <c> carried.` means an earlier report existed and only the change since its head was proved again. `Full run: <reason>.` means everything was proved again, and the reason is `--full`, no earlier report, a moved base, or an old head that is gone.
+- **Run mode:** one line under the header says how this run started. `Incremental from <8>: <d> files changed. <p> rows re-proved, <c> carried.` means an earlier report existed and only the change since its head was proved again. `Full run: <reason>.` means everything was proved again, and the reason is `--full`, no earlier report, a moved base, or an old head that is gone.
 
 **Example**
 
@@ -63,7 +63,7 @@ Triage: needs-changes · impact medium · risk high · decisions none
    - Answer: the job fails and the error is returned to the caller
 2. **Gap:** Why is the lock released before the event is sent?
    - Answer: handed back
-   - Read: `queue/worker.go:88` — the send can block on a slow listener
+   - Read: `queue/worker.go:88`. The send can block on a slow listener.
 
 ## Checked / Not checked
 - **You see:** Checked lists what was verified and produced no finding, such as earlier review threads, problems that are also on the base, and findings fixed higher in a stack. Not checked lists what could not be proven here, each with the next step to prove it.

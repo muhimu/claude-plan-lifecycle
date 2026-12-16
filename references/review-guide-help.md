@@ -24,7 +24,7 @@ Sections with nothing in them are left out. Before you read appears only when yo
 **Example**
 
 - 2 commits: move the cache call into the service; add an eviction test
-- Resolved: `internal/cache/store.go:42` — the storage import is gone (`internal/service/orders.go:88` now calls it)
+- Resolved: `internal/cache/store.go:42`. The storage import is gone, and `internal/service/orders.go:88` now calls it.
 - Still open: Retries stay in the client (now Decision 1)
 
 ## How the stack splits
@@ -44,8 +44,8 @@ Sections with nothing in them are left out. Before you read appears only when yo
 
 **Example**
 
-1. 🔒 **Retries stay in the client** — if wrong, every caller has to add its own. Agree, or push back on: callers never need a different retry budget.
-   - **Checked:** qualified — `client/retry.go:31` caps every call at 3 tries, but `jobs/export.go:58` already wraps the client in its own retry loop.
+1. 🔒 **Retries stay in the client.** If this is wrong, every caller has to add its own. Agree, or push back on: callers never need a different retry budget.
+   - **Checked:** qualified. `client/retry.go:31` caps every call at 3 tries. But `jobs/export.go:58` already wraps the client in its own retry loop.
 
 ## Route
 - **You see:** at most five numbered stops, ⚑ each, where the change departs from how the rest of the system works.

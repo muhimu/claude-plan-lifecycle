@@ -327,7 +327,7 @@ RULINGS:
 
 Its `CHECKED` lines give each Decision its `Checked` line in Write. A ruling
 its reply leaves out, or an agent that fails, is
-"not checkable here — check did not run": never fill in a result or evidence
+"not checkable here", with the evidence "The check did not run.": never fill in a result or evidence
 yourself. Write waits for every rulings agent to reply: an agent still
 running has not failed.
 
@@ -393,27 +393,35 @@ to the bug-hunting tools.
 
 ## Since the last guide — <old head, 8 chars>
 - <n> commits: <subjects, one clause each> (or: rebased onto <base>@<8>; <what moved>; or: previous head no longer exists | this guide is at an older head than the last one | previous base unknown)
-- Resolved: <old stop or Decision> — <what changed, `file:line`>
+- Resolved: <old stop or Decision>. <What changed, one sentence with `file:line`>.
 - Still open: <old stop or Decision> (now Route <k> / Decision <k>)
-- New: <stop or Decision> — <from which commit>
-- No longer ranked: <old Decision or stop> — still in the code, outranked
+- New: <stop or Decision>, from <which commit>
+- No longer ranked: <old Decision or stop>. It is still in the code, but newer items outrank it.
 
 ## Before you read
-- **Path:** <MAP>
-- **Terms:** <term> — <meaning>; …
-- **Rules here:** `<path>` — <what it decides>
-- **Ask:** <README contact, when there is one>, `<owner>`, `<owner>` (most commits on these paths)
+**Path of a <request|job>.** Each step calls the next one:
+
+1. <MAP step 1>
+2. <MAP step 2>
+
+**Terms.**
+- *<term>:* <meaning, one or two short sentences>
+
+**Rules here.**
+- `<path>` <what it decides, one sentence>
+
+**Ask.** <README contact> is the README contact. `<owner>` wrote <n> commits on these paths this year.
 
 ## Decisions
-1. 🔒 **<ruling, a few words>** — <its stated cost if wrong>. Agree, or push back on: <the assumption it rests on>.
-   - **Checked:** <confirmed|qualified|contradicted|not checkable here> — <evidence, `file:line`>
+1. 🔒 **<ruling, a few words>.** <its stated cost if wrong, one sentence>. Agree, or push back on: <the assumption it rests on>.
+   - **Checked:** <confirmed|qualified|contradicted|not checkable here>. <evidence, short sentences with `file:line`>
 
 ## Route
 ### 1. ⚑ `<file:line>`
 - **Look for:** <what to look at there, one line>
 - **Why:** <why it needs judgement; a code-vs-body difference at this spot goes here>
 - **Precedent:** <how this repo does it elsewhere>
-- **Rule:** <source path> — "<short quote>" | base: <evidence>
+- **Rule:** <source path>: "<short quote>" | base: <evidence>
 - **Ask the author:** <one question they can answer in the thread>
 
 ## Review findings — /review-stack (<effort>), verified
@@ -484,7 +492,7 @@ Unverified:
   of one or two lines. `Ask the author` turns the stop into a question the
   author can answer without guessing what you want ("Keep X in Y? If so,
   why there?").
-- **Riskiest code** is the READ groups as one line each, in their ranked
+- **Riskiest code** is the READ groups as one line each, each focus one question, in their ranked
   order: where a correctness tool should look hardest. They are not stops.
   Leave it out for a target whose findings are on the page; keep it when
   the review did not run or its findings were left out.
@@ -513,6 +521,34 @@ Unverified:
 - A file of a dropped spot goes back into the READ group it fits.
 - Shorten globs in Skip (`gen/go/**`, `internal/*/fakes_test.go`).
 - `<o>` is the changed files in neither a spot nor the skim list.
+- **Before you read** takes MAP as its numbered steps, one sentence each.
+  Each TERMS line is one bullet, and each RULES line is one bullet that
+  starts with its path. Ask is plain sentences: the README contact first,
+  then each owner with their commit count. With no owner left, Ask is the
+  "No second owner" sentence.
+
+### Prose
+
+The reviewer reads the page once, fast, and the author reads it too. So
+write each sentence for the first pass. These rules hold on the stack page
+too.
+
+- One idea per sentence, of 25 words or fewer. A reason stays with its
+  fact: "X, because Y".
+- No semicolons. Write two sentences.
+- No dash and no arrow (→, ↔) between clauses. Use a period, a comma, a
+  colon or parentheses. One dash stays: the ` — ` that the template puts
+  between a row's key and its value, or in a heading. render-report lays
+  out rows with it. A line has at most that one dash.
+- Bold only where the template has it: a Decision's title, a stop's
+  labels, a Ship or block call and the leads of Before you read.
+  render-report lays these out. Never use bold for emphasis.
+- Active voice, with the actor named: "`openAzure` reads the file", not
+  "the file is read". Plain words: "if", not "whether".
+- No "including" or other "-ing" clause at the end of a sentence. Give
+  that fact its own sentence.
+- The agents' blocks and the PR's text are raw material. Rewrite them to
+  these rules, and keep every fact, path, number and quote.
 
 ### Stack page
 
@@ -531,7 +567,7 @@ order, with two more after the header:
 
 ## Since the last guide — <old head, 8 chars>
 - Resolved: <old stop or Decision> (#<N>) — …
-- Merged: <old stop or Decision> (#<N>) — the slice merged since
+- Merged: <old stop or Decision> (#<N>). The slice merged since.
 
 ## How the stack splits
 - **#<N>** <what this slice adds, one line>
@@ -540,7 +576,7 @@ order, with two more after the header:
 …
 
 ## Decisions
-1. 🔒 **<ruling>** (#<N>) — …
+1. 🔒 **<ruling>** (#<N>). …
 
 ## Route
 ### 1. ⚑ `<file:line>` (#<N>)

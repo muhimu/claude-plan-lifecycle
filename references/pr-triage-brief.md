@@ -176,7 +176,7 @@ git -C "${WT:?}" status --porcelain     # must print nothing
 - The reverse patch does not apply (later commits touched the same lines):
   undo the smallest piece of the fix by hand, and say so.
 - The revert does not compile: revert hunk by hunk. A hunk whose revert
-  leaves every test green is untested: `reproduced; wiring untested`.
+  leaves every test green is untested: `reproduced, wiring untested`.
 - A flake fix: there is no failing run to find. Repeat the test (the
   profile's repeat count).
 - A test-only commit: run it.
@@ -284,8 +284,8 @@ Results:
 - `not reproducible here` — with the reason (needs a shared VM, Linux, a
   GPU, a service …)
 
-A short qualifier may follow: `reproduced; wiring untested`,
-`reproduced; no regression test in the PR`. Every `not reproducible here`
+A short qualifier may follow after a comma: `reproduced, wiring untested`,
+`reproduced, no regression test in the PR`. Every `not reproducible here`
 row also gets a Not checked item.
 
 ### 4. Findings
@@ -385,7 +385,7 @@ Triage: <outcome> · impact <low|medium|high> · risk <low|medium|high> · decis
 
 PR [#<N>](<url>) "<title>" (<slice P/SIZE of stack #S | not stacked>), head <H, 8 chars>, base <baseRefName> at <B, 8 chars>. Triaged <date>.
 
-<Incremental from <PREV, 8 chars>: <d> files changed; <p> rows re-proved, <c> carried. | Full run: <reason from PREV>.>
+<Incremental from <PREV, 8 chars>: <d> files changed. <p> rows re-proved, <c> carried. | Full run: <reason from PREV>.>
 
 ## Summary
 
@@ -400,7 +400,7 @@ PR [#<N>](<url>) "<title>" (<slice P/SIZE of stack #S | not stacked>), head <H, 
 | <claim> (<source>) | <the command, test, revert or probe> | <result, and what was measured> |
 
 Totals: <r> reproduced (<q> with a qualifier), <f> failed, <n> not reproducible here<, <c> carried from <PREV, 8 chars>>.
-Every revert and probe was undone; the worktree was clean at the end.
+Every revert and probe was undone. The worktree was clean at the end.
 
 ## Findings
 
@@ -408,11 +408,11 @@ Every revert and probe was undone; the worktree was clean at the end.
    - Trigger: <input or state>
    - Effect: <what the user or operator sees>
    - Evidence: <the probe, revert or command, and its result>
-   - Fix: <one line>
+   - Fix: <one sentence>
 
 ## For a human
 
-**<area>:** <what to decide, the options, and your recommendation>
+**<area>:** <what to decide>. <the options>. <your recommendation>.
 
 ## Checked / Not checked
 
@@ -440,6 +440,18 @@ Every revert and probe was undone; the worktree was clean at the end.
 - Plain words and short sentences. Name the file, the function, the value.
   No praise, no emoji, no retelling of the diff. Say "plausible" for
   anything you did not run.
+- Write each sentence for a reader who reads the report once:
+  - One idea per sentence, of 25 words or fewer. A reason stays with its
+    fact: "X, because Y".
+  - No semicolons. Write two sentences.
+  - No dash and no arrow (→, ↔) between clauses. Use a period, a comma, a
+    colon or parentheses.
+  - Bold only where the template has it: a finding's grade line, a For a
+    human area, the Checked and Not checked leads. Never use bold for
+    emphasis.
+  - Active voice, with the actor named. Plain words: "if", not "whether".
+  - No "including" or other "-ing" clause at the end of a sentence. Give
+    that fact its own sentence.
 
 ### 7. Finish
 

@@ -53,7 +53,7 @@ check "(e) rulings brief output line" grep -qF 'CHECKED: <ruling> | <confirmed|q
 order="$(grep -nE '^## (Compare|Check rulings|Filter)$' "$cmd" | cut -d: -f2 | tr '\n' ,)"
 check "(e) Check rulings sits between Compare and Filter" [ "$order" = "## Compare,## Check rulings,## Filter," ]
 check "(e) Check rulings never hands the agent the PR body" grep -qF 'never the body' <<<"$(section 'Check rulings')"
-check "(e) Decision card has a Checked line" grep -qF -- '- **Checked:** <confirmed|qualified|contradicted|not checkable here> — <evidence, `file:line`>' "$cmd"
+check "(e) Decision card has a Checked line" grep -qF -- '- **Checked:** <confirmed|qualified|contradicted|not checkable here>. <evidence, short sentences with `file:line`>' "$cmd"
 for status in confirmed qualified contradicted 'not checkable here'; do
   check "(e) help explains Checked: $status" grep -qF "$status" <<<"$(awk '/^## Decisions$/{on=1;next} on&&/^## /{exit} on' "$root/references/review-guide-help.md")"
 done
@@ -73,7 +73,7 @@ check "(f) Compare reads every review thread" grep -qF 'reviewThreads(first:100,
 check "(f) Compare paginates the threads" grep -qF 'gh api graphql --paginate' <<<"$(section Compare)"
 check "(f) the thread query pages on pageInfo" grep -qF 'pageInfo{hasNextPage endCursor}' <<<"$(section Compare)"
 check "(f) threads come back one line each, bodies capped" grep -qF -- '[.isResolved, .comments.nodes[0].path, (.comments.nodes[0].body[0:200])] | @tsv' <<<"$(section Compare)"
-check "(e) a check that did not run says so" grep -qF '"not checkable here — check did not run"' <<<"$(section 'Check rulings')"
+check "(e) a check that did not run says so" grep -qF '"not checkable here", with the evidence "The check did not run."' <<<"$(section 'Check rulings')"
 check "(e) Write ranks the rulings again once checked" grep -qF 'rank again with their Checked status' "$cmd"
 check "(f) Familiarity puts the README contact first under Ask" grep -qF 'Contact' <<<"$(section Familiarity)"
 check "(f) template has the Earlier threads line" grep -qF -- '- Earlier threads — <n> threads, <u> unresolved: <what they asked, one clause>' "$cmd"
@@ -192,5 +192,13 @@ check "(q) Resolve sets no session requirement" not grep -qF 'EnterWorktree' <<<
 check "(q) a /review-stack stop skips the review" grep -qF 'the page is written as without `--review`' <<<"$review"
 check "(q) a Contact heading may carry an emoji, in any case" grep -qF 'a heading that contains "Contact" in any case' <<<"$(section Familiarity)"
 check "(q) the Contact rule no longer needs the heading to start with it" not grep -qF 'a heading that starts with' <<<"$(section Familiarity)"
+
+# (r) the page reads on the first pass: ste80 prose rules in Write, MAP as
+# numbered steps, one term per bullet
+check "(r) Write has the prose rules" grep -qx '### Prose' "$cmd"
+check "(r) prose rules ban semicolons" grep -qF 'No semicolons. Write two sentences.' "$cmd"
+check "(r) Before you read lists the path as steps" grep -qF '1. <MAP step 1>' "$cmd"
+check "(r) Before you read has one term per bullet" grep -qF -- '- *<term>:* <meaning, one or two short sentences>' "$cmd"
+check "(r) the brief's MAP is numbered steps" grep -qF '1. <who acts, and what it calls, one sentence>' "$brief"
 
 exit "$fail"
