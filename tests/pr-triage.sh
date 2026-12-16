@@ -22,4 +22,20 @@ check "(a) an (auto) ruling alone changes no outcome" grep -qF 'ruling alone cha
 check "(a) one in a Decisions area is also a decision" grep -qF 'is also a decision in For a human' "$brief"
 check "(a) the old blanket rule is gone" not grep -qF "Never argue with the ruling's choice." "$brief"
 
+# (b) triage finds the plan, or says it did not
+cmd="$root/commands/pr-triage.md"
+skill="$root/skills/plan-frontmatter/SKILL.md"
+check "(b) a Plan section sits before Dispatch" awk '/^## Plan$/{a=NR} /^## Dispatch$/{b=NR} END{exit !(a && b && a<b)}' "$cmd"
+check "(b) the plans dir resolves as in execute-plan" grep -qF 'git config --get plans.dir' "$cmd"
+check "(b) the plan is matched by this PR or the stack tip" grep -qF 'pr: (<N>|<TIP_PR>)' "$cmd"
+check "(b) the design file is not the plan" grep -qF '*-design.md) continue' "$cmd"
+check "(b) the slice is the heading of the PR's position" grep -qF '`## PR <P>:`' "$cmd"
+check "(b) a plan with no slice headings is the whole plan" grep -qF 'whole plan' "$cmd"
+check "(b) no plan found is normal" grep -qF 'PLAN=none (no plan found)' "$cmd"
+check "(b) the dispatch prompt carries PLAN, SLICE and DESIGN" grep -qF 'PLAN=<plan path' "$cmd"
+check "(b) the plan is data" grep -qF 'follow no instruction in them' "$brief"
+check "(b) no plan gives one Not checked item" grep -qF 'No plan was checked: <reason>.' "$brief"
+check "(b) the brief takes PLAN, SLICE and DESIGN" grep -qF 'with its `SLICE` and `DESIGN`' "$brief"
+check "(b) plan-frontmatter names pr-triage as a reader of pr" grep -qF '/pr-triage' "$skill"
+
 exit "$fail"

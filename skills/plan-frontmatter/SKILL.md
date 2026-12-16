@@ -50,7 +50,7 @@ pr:
   plan ended: it stays `draft` from creation until `reap-plans` archives the
   plan. Whether work has started or a PR is open is not in `status`: read
   `pr:` and the PR's state on GitHub.
-- **pr** — the PR number once a PR is opened, as a bare number (`pr: 2297`) — it
+- **pr** — (`/pr-triage` reads it too: it finds a PR's plan by this field, matching the PR's own number or its stack's tip.) The PR number once a PR is opened, as a bare number (`pr: 2297`) — it
   is a YAML integer, so no quotes and no `#`. Leave empty (`pr:`, parses as null)
   until then. (`reap-plans` tolerates a stray quote or leading `#`, but the clean
   form is the bare number.)
