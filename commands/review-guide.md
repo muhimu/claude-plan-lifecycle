@@ -414,7 +414,7 @@ to the bug-hunting tools.
 **Ask.** <README contact> is the README contact. `<owner>` wrote <n> commits on these paths this year.
 
 ## Decisions
-1. 🔒 `(auto)` **<ruling, a few words>.** <its stated cost if wrong, one sentence>. Agree, or push back on: <the assumption it rests on>.
+1. 🔒 `<(auto)|(user)|unlabelled>` **<ruling, a few words>.** <its stated cost if wrong, one sentence>. Agree, or push back on: <the assumption it rests on>.
    - **Checked:** <confirmed|qualified|contradicted|not checkable here>. <evidence, short sentences with `file:line`>
 
 ## Route
@@ -578,7 +578,7 @@ order, with two more after the header:
 …
 
 ## Decisions
-1. 🔒 `(auto)` **<ruling>** (#<N>). …
+1. 🔒 `<(auto)|(user)|unlabelled>` **<ruling>** (#<N>). …
 
 ## Route
 ### 1. ⚑ `<file:line>` (#<N>)

@@ -77,8 +77,8 @@ check "(e) a check that did not run says so" grep -qF '"not checkable here", wit
 check "(e) Write ranks the rulings again once checked" grep -qF 'rank again with their Checked status' "$cmd"
 # (o) each Decision shows its ruling's label
 check "(o) Write notes each ruling's label" grep -qF 'Note each ruling'"'"'s label: `(auto)`, `(user)`, or `unlabelled`' "$cmd"
-check "(o) Decision template carries the label" grep -qF '1. 🔒 `(auto)` **<ruling, a few words>.**' "$cmd"
-check "(o) stack template carries the label" grep -qF '1. 🔒 `(auto)` **<ruling>** (#<N>)' "$cmd"
+check "(o) Decision template carries the label" grep -qF '1. 🔒 `<(auto)|(user)|unlabelled>` **<ruling, a few words>.**' "$cmd"
+check "(o) stack template carries the label" grep -qF '1. 🔒 `<(auto)|(user)|unlabelled>` **<ruling>** (#<N>)' "$cmd"
 check "(o) Decisions carry the label, rank unchanged" grep -qF 'the label does not change the rank' "$cmd"
 check "(o) help explains the label" grep -qF 'unlabelled' <<<"$(awk '/^## Decisions$/{on=1;next} on&&/^## /{exit} on' "$help")"
 check "(f) Familiarity puts the README contact first under Ask" grep -qF 'Contact' <<<"$(section Familiarity)"
