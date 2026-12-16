@@ -1,7 +1,11 @@
 .PHONY: test lint
 
 test:
-	@fail=0; for t in tests/*.sh; do [ -e "$$t" ] || continue; echo "== $$t"; bash "$$t" || fail=1; done; exit $$fail
+	@# The files run at the same time: each works in its own temp dir. Output is printed in file order.
+	@d="$$(mktemp -d)"; fail=0; \
+	for t in tests/*.sh; do [ -e "$$t" ] || continue; bash "$$t" > "$$d/$$(basename "$$t")" 2>&1 & echo "$$! $$t" >> "$$d/pids"; done; \
+	while read -r pid t; do wait "$$pid" || fail=1; echo "== $$t"; cat "$$d/$$(basename "$$t")"; done < "$$d/pids"; \
+	rm -rf "$$d"; exit $$fail
 
 lint:
 	shellcheck bin/* extras/bin-wrapper tests/*.sh
