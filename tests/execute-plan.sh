@@ -16,6 +16,8 @@ check "(a) the legend line appears in both bodies" [ "$(grep -cF -- "$legend" "$
 check "(a) the assignment rule appears in both bodies" [ "$(grep -cF -- "$rule" "$cmd")" -eq 2 ]
 check "(a) a ruling bullet starts with its label" grep -qF -- '- (auto) <ruling>' "$cmd"
 
+check "(a) a returned (user) mark moves to the front" [ "$(grep -cF -- 'moves to the front of the bullet, with no second copy' "$cmd")" -eq 2 ]
+
 # (b) a stack's read-back and de-duplication keep the label
 check "(b) read-back keeps the label" grep -qF 'keeping each entry'"'"'s label as written' "$cmd"
 check "(b) de-duplication keeps the label" grep -qF 'labels stay as written' "$cmd"

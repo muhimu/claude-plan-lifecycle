@@ -243,7 +243,7 @@ It prints `file:line: text` for every added line, outside Markdown and the plans
    or `- (user) <ruling>` — what was decided, why, and what it costs if
    wrong. These are decisions made during execution, by the execution skill
    on the author's behalf or by the author when asked; the PR is where they
-   become reviewable. The label is yours to set: an entry the execution skill returns marked `(user)` keeps `(user)`; every other entry gets `(auto)`. Keep a ruling's
+   become reviewable. The label is yours to set: an entry the execution skill returns marked `(user)` keeps `(user)`; every other entry gets `(auto)`. A `(user)` mark the skill returns mid-entry moves to the front of the bullet, with no second copy. Keep a ruling's
    `ADR-NNNN updated` or `ADR impact: …` suffix. Omit the whole section
    (legend too) when the filter keeps no ruling.>
 
@@ -515,7 +515,7 @@ is already done.
    ## Rulings
 
    <first the legend line, exactly: *Legend:* `(auto)` = the executor decided it without asking; `(user)` = the author decided it when asked. To accept an `(auto)` ruling, edit it to `(user)`.
-   Then one bullet per entry in RULINGS[N] that the Step 6 filter keeps, as in Step 6: an entry the execution skill returns marked `(user)` keeps `(user)`; every other entry gets `(auto)`. A process note that the filter moves joins FOLLOWUPS[N]. Omit the
+   Then one bullet per entry in RULINGS[N] that the Step 6 filter keeps, as in Step 6: an entry the execution skill returns marked `(user)` keeps `(user)`; every other entry gets `(auto)`. A `(user)` mark the skill returns mid-entry moves to the front of the bullet, with no second copy. A process note that the filter moves joins FOLLOWUPS[N]. Omit the
    section (legend too) when the filter keeps no ruling>
 
    ## Follow-ups
