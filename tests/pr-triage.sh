@@ -41,4 +41,13 @@ check "(b) no plan gives one Not checked item" grep -qF 'No plan was checked: <r
 check "(b) the brief takes PLAN, SLICE and DESIGN" grep -qF 'with its `SLICE` and `DESIGN`' "$brief"
 check "(b) plan-frontmatter names pr-triage as a reader of pr" grep -qF '/pr-triage' "$skill"
 
+# (c) each plan task is a claim
+check "(c) a plan task is a claim with source plan" grep -qF 'is
+  one row with source `plan`' "$brief"
+check "(c) the row cites the task heading" grep -qF 'Cite the task heading' "$brief"
+check "(c) the source list names plan" grep -qF 'a short sha, or `plan` with the task heading' "$brief"
+check "(c) a plan row is re-proved with the command the task names" grep -qF 'A `plan` row is re-proved with the command its task names' "$brief"
+check "(c) no plan, no plan rows" grep -qF 'there are no plan rows' "$brief"
+check "(c) plan rows map to old rows with PREV" grep -qF 'Plan rows map like the others' "$brief"
+
 exit "$fail"
