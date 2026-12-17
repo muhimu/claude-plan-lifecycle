@@ -435,6 +435,12 @@ Format (one block per PR in stack mode, bottom-up):
 - <the defect class>: <the drafted rule, at most two lines>
   → Where: <lint rule <name> | <dir>/CLAUDE.md | REVIEW.md>
   → Seen: <file:line of each fixed instance, and the earlier thread's url when it repeats one>
+
+### Simplify before merge
+- <what looks removable>: <file:line>
+  → Rounds: <how many fix rounds touched it>   (stack mode: in slice #<M>; slices above need a restack)
+  → Run: /simplify <base>...<head> -- <path>
+- After the pass: run /plan-lifecycle:review-stack once more.
 ```
 
 To have an open entry fixed, name it in the guidance of the next `/pr-fix`.
@@ -467,6 +473,31 @@ how every later session works. The user applies it.
 
 The issue draft and the `REVIEW.md` line are for the user to file or commit.
 When the repo has no `REVIEW.md`, the line says that it starts one.
+
+**Simplify before merge.** Add this section only on the user's own PR, and
+only in a run that leaves no Actionable row unfixed: patches have stopped
+arriving, so this is the time to look at what they left. In a
+`/pr-fix-loop`, that is the round the loop calls clean. Step 1 already
+fetched the threads with a `Fixed in <sha>` reply, so you know which code
+fix commits touched and how many rounds touched each place. Read that code
+as it is now and look for:
+
+- logic the PR duplicates, in itself or against code that already existed
+- an abstraction with one caller, or a layer that only passes through
+- options or error handling for a case nothing produces
+- the same condition or computation patched in at several places by
+  different rounds
+
+Say nothing unless you can name at least one of these with `file:line`.
+Generated code, migrations, vendored files and tests are not judged. Print
+at most three lines per PR: what looks removable and where, how many fix
+rounds touched it, and the `/simplify` command, for example
+`/simplify <base>...<head> -- <path>`. In stack mode, name the slice that
+owns the code, and say that the slices above need a restack after the
+pass. Close the section once, outside that budget, with one line: run
+`/plan-lifecycle:review-stack` once more, because `/simplify` changes
+code. The section is a pointer for the user. Do not run `/simplify`, edit
+code or commit for it, and post nothing to GitHub for it.
 
 Close the summary block with one line: re-triage with `/plan-lifecycle:pr-triage <N>` (the PR number, or the stack number in stack mode), which re-proves only what changed since the last report.
 
