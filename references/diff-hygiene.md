@@ -24,7 +24,7 @@ ADRs or PR bodies.
    nobody can name a user for is removed. Tests are not production callers.
 3. **Before a new helper, search for an existing one.** If the codebase
    already has a function that does the same thing, use it. Add a new helper
-   only when none fits, and say in the PR body why the existing one does not.
+   only when none fits.
 
 ## Plan-reference pattern
 
