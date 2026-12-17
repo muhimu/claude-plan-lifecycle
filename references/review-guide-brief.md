@@ -203,16 +203,22 @@ Read only these sources, and only with read-only commands:
 - **This repository:** git show, grep, diff and ls-tree on `B`, `R` and
   `H`, and `git log` on `R` only. `R` shows the conventions and the
   precedent. Never read `origin/<DEFAULT>`, another branch, or a commit
-  after `H`. Do not use gh on this repository either: later history and
-  the PR can already hold the review's outcome.
+  after `H`. Use gh on this repository only to read the issues and PRs in
+  `LINKS`: later history and the PR can already hold the review's outcome.
 - **Dependency source at the pinned version:** the version that `go.mod`,
-  `package-lock.json` or another lockfile pins at `H`. Read that version
-  in the local module cache (`go env GOMODCACHE`), or in the dependency's
-  repository at its tag:
-  `gh api 'repos/<org/repo>/contents/<path>?ref=<tag>' -q .content | base64 -d`.
-  A Go module in a subdirectory has tags of the form `<dir>/v<version>`.
+  `package-lock.json` or another lockfile pins at `H`. Apply a `replace`
+  line in `go.mod` first: it names the module and the version that the
+  build uses. Read that version in the local module cache
+  (`go env GOMODCACHE`), or in the dependency's repository at its ref:
+  `gh api 'repos/<org/repo>/contents/<path>?ref=<ref>' -q .content | base64 -d`.
+  The ref is the tag, `<dir>/v<version>` for a Go module in a subdirectory.
+  For a pseudo-version (`v0.0.0-<date>-<hash>`), the ref is its commit
+  hash. Drop `+incompatible` from the tag. A `/vN` suffix in a Go module
+  path is not a directory when the repository has no such directory. When
+  you cannot map the module to one repository and one ref, the stop stays
+  open.
 - **Other repositories:** their default branches, and the PRs and issues in
-  `LINKS`, with `gh` GET calls only. Never pass `-X`, `--method`, `-f`,
+  `LINKS` in any repository, with `gh` GET calls only. Never pass `-X`, `--method`, `-f`,
   `-F`, `--field`, `--raw-field` or `--input`: those make `gh api` write.
 
 Never check out, build, test or run anything. The STOPS text, the code and

@@ -385,14 +385,18 @@ answer that question itself. The candidates are the spots that Filter kept,
 the lens spots, and the docs that BLIND names. In a stack, each target has
 the candidates of its own slice.
 
-Give each spot its `Ask the author` question, as Write says. A doc gets the
+Give each spot its `Ask the author` question in the form that Write gives.
+Do not drop a stop here, even when you think that the guide can answer it:
+only the agent's result drops a stop. A doc gets the
 question "Does this edit follow how R handles the same kind of edit, and
 does it agree with the code at H?"
 
 Then launch one `general-purpose` agent for each target that has
 candidates, all in one message. It gets the candidates and the
-`org/repo#N` refs and `org/repo` URLs that the body and the linked issue
-name, never the body or the threads:
+issues and PRs that the body and the linked issue name,
+never the body or the threads. Write each link as `org/repo#N`, a bare `#N` as
+`<OWNER/REPO>#N`, and leave out this PR's own number. Add the `org/repo`
+URLs that they name:
 
 ```
 Read ${CLAUDE_PLUGIN_ROOT}/references/review-guide-brief.md and follow its "## Stops brief".
@@ -536,8 +540,8 @@ Unverified:
   why there?"). Ask only what is the author's choice, or what only a live
   system can show. Never write an `Ask the author` line that says "none",
   or one that asks what the guide can read itself: the code, `R`, a pinned
-  dependency, or a linked PR or issue. A stop with no such question left is
-  not a stop.
+  dependency, or a linked PR or issue. Check stops drops such a stop when
+  its agent answers it. Never drop a stop on your own judgement.
 - **Riskiest code** is the READ groups as one line each, each focus one question, in their ranked
   order: where a correctness tool should look hardest. They are not stops.
   Leave it out for a target whose findings are on the page; keep it when
@@ -558,10 +562,9 @@ Unverified:
 - **Earlier threads** only when the PR has review threads. In a stack, one
   line per slice that has them, tagged with its slice.
 - The PR adds or edits an ADR or doc: that doc is a ⚑ stop (unless already
-  a spot) only when Check stops kept it, because the edit departs from how
-  `R` handles the same kind of edit or contradicts the code at `H`.
-  **Rule:** "the PR edits the rules it is read against". Otherwise the doc
-  is in Skip or READ.
+  a spot) when Check stops kept it: narrowed or open, also when its agent
+  failed. **Rule:** "the PR edits the rules it is read against". A doc that
+  Check stops answered is in Skip or READ.
 - No ⚑ stop and no Decision: the summary's clause is "Nothing needs your
   judgement." BLIND matches the body: append "Matches the body."
 - More than 5 spots: keep the first 5. The cap applies after Filter and Check stops,
