@@ -494,7 +494,8 @@ Say nothing unless you can name at least one of these with `file:line`.
 Generated code, migrations, vendored files and tests are not judged. Print
 at most three lines per PR: what looks removable and where, how many fix
 rounds touched it, and the `/simplify` command, for example
-`/simplify <base>...<head> -- <path>`. In stack mode, name the slice that
+`/simplify <base>...<head> -- <path>`. When several things qualify, name
+the one that fix rounds touched most, or fit them in the same three lines. In stack mode, name the slice that
 owns the code, and say that the slices above need a restack after the
 pass. Close the section once, outside that budget, with one line: run
 `/plan-lifecycle:review-stack` once more, because `/simplify` changes
