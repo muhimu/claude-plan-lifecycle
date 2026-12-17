@@ -14,6 +14,7 @@ check() { local d="$1"; shift; if ! "$@"; then echo "FAIL: $d"; fail=1; fi; }
 paragraph() { awk '/^\*\*Simplify before merge\.\*\*/ { on = 1 } on && /^Close the summary block/ { exit } on' "$cmd"; }
 
 para="$(paragraph)"
+para="${para//$'\n'/ }"
 check "(a) the summary template has a Simplify before merge section" grep -qxF '### Simplify before merge' "$cmd"
 check "(a) a paragraph explains the section" [ -n "$para" ]
 check "(b) only on the user's own PR" grep -qF 'only on the user'"'"'s own PR' <<<"$para"
@@ -23,8 +24,8 @@ check "(c) at most three lines per PR" grep -qF 'at most three lines per PR' <<<
 check "(c) generated code, migrations, vendored files and tests are not judged" grep -qF 'Generated code, migrations, vendored files and tests are not judged' <<<"$para"
 check "(d) the pointer names the /simplify command" grep -qF '/simplify <base>...<head> -- <path>' "$cmd"
 check "(d) stack mode says the slices above need a restack" grep -qF 'slices above need a restack' <<<"$para"
-check "(d) the section closes with one review-stack line" grep -qF 'run `/plan-lifecycle:review-stack` once more' <<<"${para//$'\n'/ }"
-check "(b) it reads resolved threads too" grep -qF 'resolved ones included' <<<"${para//$'\n'/ }"
+check "(d) the section closes with one review-stack line" grep -qF 'run `/plan-lifecycle:review-stack` once more' <<<"$para"
+check "(b) it reads resolved threads too" grep -qF 'resolved ones included' <<<"$para"
 check "(d) pr-fix never runs /simplify" grep -qF 'Do not run `/simplify`' <<<"$para"
 
 check "(e) the loop adds the section in the clean round only" grep -qF 'is for the round you call clean' "$loop"
