@@ -437,7 +437,7 @@ Format (one block per PR in stack mode, bottom-up):
 - <file:line> [<reviewer>]: <why it's stale>
 
 ### Resolved threads
-- resolved: <n> review-stack threads   (or: none)
+- resolved: <n> review-stack threads (<k> fixed in an earlier run)   (or: none)
 - failed: <file:line> [<reviewer>]: <error>   (one line for each resolve that failed)
 
 ### Commits pushed

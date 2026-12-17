@@ -34,7 +34,7 @@ check "4c keeps a failed resolve as a failed row" grep -qF 'If a resolve fails, 
 
 # Summary
 check "summary has a Resolved threads section" grep -qx '### Resolved threads' "$cmd"
-check "summary counts resolved threads" grep -qF -- '- resolved: <n> review-stack threads' "$cmd"
+check "summary counts resolved threads and those from an earlier run" grep -qF -- '- resolved: <n> review-stack threads (<k> fixed in an earlier run)' "$cmd"
 check "summary lists failed resolves" grep -qF -- '- failed: <file:line> [<reviewer>]: <error>' "$cmd"
 
 exit "$fail"
