@@ -40,7 +40,8 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   GitHub mutations, no force push, no auto-merge).
 - The `### Simplify before merge` section is for the round you call clean, so
   leave it out of every other round's summary. In that round, add it as
-  pr-fix describes. The final summary repeats it. A pointer is never a
+  pr-fix describes. Held rows do not block it: the loop calls that round
+  clean. The final summary repeats it. A pointer is never a
   finding: it does not make a round count as not clean and it does not
   start another round.
 - Stacked PRs: under this loop /restack aborts where its push gate would

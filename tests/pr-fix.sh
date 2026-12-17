@@ -24,10 +24,12 @@ check "(c) generated code, migrations, vendored files and tests are not judged" 
 check "(d) the pointer names the /simplify command" grep -qF '/simplify <base>...<head> -- <path>' "$cmd"
 check "(d) stack mode says the slices above need a restack" grep -qF 'slices above need a restack' <<<"$para"
 check "(d) the section closes with one review-stack line" grep -qF 'run `/plan-lifecycle:review-stack` once more' <<<"${para//$'\n'/ }"
+check "(b) it reads resolved threads too" grep -qF 'resolved ones included' <<<"${para//$'\n'/ }"
 check "(d) pr-fix never runs /simplify" grep -qF 'Do not run `/simplify`' <<<"$para"
 
 check "(e) the loop adds the section in the clean round only" grep -qF 'is for the round you call clean' "$loop"
 check "(e) the loop's final summary repeats it" grep -qF 'The final summary repeats it' "$loop"
+check "(e) held rows do not block the section" grep -qF 'Held rows do not block it' <<<"$(tr '\n' ' ' <"$loop")"
 check "(e) a pointer never makes a round not clean" grep -qF 'A pointer is never a' "$loop"
 
 check "(f) diff-hygiene has rule 3, reuse before a new helper" grep -qE '^3\. \*\*Before a new helper, search for an existing one' "$hygiene"
