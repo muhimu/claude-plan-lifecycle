@@ -1,5 +1,5 @@
 ---
-description: Address PR review feedback — fetch comments, plan fixes, implement, push, reply in bot and your own review threads, remove the fixed entries from the PR body's Follow-ups, then summarize with replies to other reviewers drafted for your approval. Accepts a PR number or a GitHub stack number or URL; on a stacked PR it fixes each comment in the slice that owns the code and restacks the branches above.
+description: Address PR review feedback — fetch comments, plan fixes, implement, push, reply in bot and your own review threads, resolve the review-stack threads it fixed, remove the fixed entries from the PR body's Follow-ups, then summarize with replies to other reviewers drafted for your approval. Accepts a PR number or a GitHub stack number or URL; on a stacked PR it fixes each comment in the slice that owns the code and restacks the branches above.
 argument-hint: "[PR or stack number or URL — optional, auto-detects from the current branch or this session's PRs] [free-text guidance for the fixes]"
 ---
 
@@ -9,7 +9,9 @@ Address review feedback on a pull request, or on every open PR of a stack.
 You handle code changes, pushing commits, replies in the threads of bot
 reviewers and of the user's own comments, and keeping the description of the
 user's own PR true to the code. A reply to anyone else is a draft
-the user approves before it is posted; thread resolution stays with the user.
+the user approves before it is posted. The only threads you resolve are
+the `review-stack` threads you fixed (Step 4c); every other resolution stays
+with the user.
 
 ## Resolving the target
 
@@ -80,8 +82,9 @@ gh api "repos/OWNER/REPO/pulls/<PR>/comments" --paginate > <scratchpad>/pr-fix-i
 # summary as a plain comment, not a review)
 gh pr view <PR> --json reviews,comments,headRefName,baseRefName,headRefOid,body
 
-# Thread state — resolved and outdated threads are skipped, not re-litigated
-gh api graphql --paginate -F o=OWNER -F r=REPO -F n=<PR> -f query='query($o:String!,$r:String!,$n:Int!,$endCursor:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{isResolved isOutdated comments(first:1){nodes{databaseId}}}}}}}'
+# Thread state — resolved and outdated threads are skipped, not re-litigated;
+# the thread id, and the comments of each thread, are for Step 4c's resolve
+gh api graphql --paginate -F o=OWNER -F r=REPO -F n=<PR> -f query='query($o:String!,$r:String!,$n:Int!,$endCursor:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated comments(first:100){nodes{databaseId body author{login}}}}}}}}'
 
 # Current diff for context
 gh pr diff <PR>
@@ -110,6 +113,11 @@ when its `user.type` is `Bot` in the inline JSON; a comment with the
 (`gh api user --jq .login`). Anyone else is a *human reviewer*. Step 4c
 replies in bot and own threads; a reply to a human reviewer waits for the
 user's approval (Step 5).
+
+**A `review-stack` thread with its own `Fixed in <sha>` reply already** was
+fixed in an earlier run. Do not bucket it or reply to it again, even when it
+is outdated or the verifier would reject it now. It goes straight to Step 4c's
+resolve.
 
 ## Step 2 — Classify and plan
 
@@ -337,6 +345,23 @@ author is a bot or the user (Step 1), inside its thread:
 If a post fails (a deleted comment, no write access), keep its row as
 `failed: <error>` and carry on with the rest.
 
+**Resolve the threads you fixed.** After the replies, resolve a thread only
+when all of these hold:
+
+- its first comment carries `<!-- plan-lifecycle:review-stack -->`;
+- it is still open (`isResolved` false);
+- it has a `Fixed in <sha>` reply from the user's own login, posted in this
+  run or in an earlier one, and that reply posted without error;
+- `git merge-base --is-ancestor <sha> <headRefOid>` succeeds, with
+  `headRefOid` read again after the last push and restack. A fix that landed
+  in a lower slice (`in #<M>`) counts.
+
+Resolve with `gh api graphql -F id=<thread id> -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'`.
+Leave open a thread that has no such `Fixed in` reply and has a Pushback,
+Question, Stale or `No change` reply, a thread of another bot, an own self-note and every thread of a human
+reviewer: the user resolves those. If a resolve fails, keep its row as
+`failed: <error>` and carry on.
+
 A comment outside a review thread (a plain PR comment, a review body) gets no
 reply. Replies never @-mention anyone: `@claude` in a reply starts the repo's
 Claude workflow, and any mention notifies a person. Replies to human
@@ -411,6 +436,10 @@ Format (one block per PR in stack mode, bottom-up):
 ### Stale (no action)
 - <file:line> [<reviewer>]: <why it's stale>
 
+### Resolved threads
+- resolved: <n> review-stack threads (<k> fixed in an earlier run)   (or: none)
+- failed: <file:line> [<reviewer>]: <error>   (one line for each resolve that failed)
+
 ### Commits pushed
 - <sha> <subject>
 - <sha> <subject>
@@ -474,7 +503,7 @@ Then, when there are `draft` replies, ask the user to approve, edit or skip each
 
 ## Hard rules
 
-- **No GitHub mutations from this command except thread replies and Step 4d's body edit.** The only posts are Step 4c's replies and the human-reviewer replies the user approved, each inside its comment's thread (`gh api repos/OWNER/REPO/pulls/<PR>/comments/<id>/replies -f body=…`), never as a top-level PR comment. The only body edit is Step 4d's `gh pr edit --body-file` on the user's own PR, which removes fixed `## Follow-ups` entries, corrects what a fix made false or an approved row asks for, and changes nothing else. No other mutating `gh api` calls (read-only calls are fine, including Step 1's GraphQL query), no `gh pr review`, no `gh pr comment`, no thread resolution, no `gh pr merge`. The only other sanctioned mutations happen inside `/restack` (its own lease-push and `## Stack` table edits), never here.
+- **No GitHub mutations from this command except thread replies, Step 4c's thread resolves and Step 4d's body edit.** The only posts are Step 4c's replies and the human-reviewer replies the user approved, each inside its comment's thread (`gh api repos/OWNER/REPO/pulls/<PR>/comments/<id>/replies -f body=…`), never as a top-level PR comment. The only body edit is Step 4d's `gh pr edit --body-file` on the user's own PR, which removes fixed `## Follow-ups` entries, corrects what a fix made false or an approved row asks for, and changes nothing else. The one sanctioned thread resolution is Step 4c's `resolveReviewThread` on a `review-stack` thread this command fixed; every other thread stays open for the user to resolve. No other mutating `gh api` calls (read-only calls are fine, including Step 1's GraphQL query), no `gh pr review`, no `gh pr comment`, no `gh pr merge`. The only other sanctioned mutations happen inside `/restack` (its own lease-push and `## Stack` table edits), never here.
 - **A reply to a human reviewer is posted only after the user approves its text.** Bot and own threads get theirs without asking (Step 4c).
 - **No force push from this command.** Plain `git push` on the fixed branch. If rejected, stop. Rewriting branches *above* the fixed one is `/restack`'s job; it asks first only when the rebase was not clean.
 - **Never touch branches below the fixed slice.** A fix moves down only by being committed on the owning slice's branch in the bottom-up loop.
