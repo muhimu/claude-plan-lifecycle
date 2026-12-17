@@ -22,6 +22,9 @@ ADRs or PR bodies.
    the symbol's doc comment or in the PR body, an ADR, or a later slice of
    the same stack (named in the PR body, never in code, by rule 1). A symbol
    nobody can name a user for is removed. Tests are not production callers.
+3. **Before a new helper, search for an existing one.** If the codebase
+   already has a function that does the same thing, use it. Add a new helper
+   only when none fits, and say in the PR body why the existing one does not.
 
 ## Plan-reference pattern
 
