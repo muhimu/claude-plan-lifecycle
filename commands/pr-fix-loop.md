@@ -38,6 +38,11 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
   summary — don't post them, and don't ask me about them: end the round on
   the summary. All of pr-fix's hard rules still apply (no other
   GitHub mutations, no force push, no auto-merge).
+- The `### Simplify before merge` section is for the round you call clean, so
+  leave it out of every other round's summary. In that round, add it as
+  pr-fix describes. The final summary repeats it. A pointer is never a
+  finding: it does not make a round count as not clean and it does not
+  start another round.
 - Stacked PRs: under this loop /restack aborts where its push gate would
   ask (its Step 5.2). That, or any other /restack stop (genuine conflict,
   red tip, lease failure), ends the loop; report it.
