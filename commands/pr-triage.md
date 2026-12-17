@@ -160,10 +160,10 @@ changed. First match wins:
   moved base can break any claim, so the run is full. This holds for a
   same-head slice too: a lower slice may have moved without this one being
   restacked.
-- The old head is `H`, and nothing that states claims changed on GitHub
-  after the report was written: the PR body was not edited and no
-  review-thread comment was added. Compare with the report file's
-  modification time (ISO times compare as strings):
+- The old head is `H`, and nothing that states claims changed after the
+  report was written: the PR body was not edited, no review-thread comment
+  was added, and no plan file (see Plan) was modified. Compare with the
+  report file's modification time (ISO times compare as strings):
 
   ```bash
   date -u -r <ROOT>/local/triage/<N>.md +%Y-%m-%dT%H:%M:%SZ
