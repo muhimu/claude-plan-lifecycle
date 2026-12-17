@@ -497,7 +497,8 @@ rounds touched it, and the `/simplify` command, for example
 `/simplify <base>...<head> -- <path>`. When several things qualify, name
 the one that fix rounds touched most, or fit them in the same three lines. In stack mode, name the slice that
 owns the code, and say that the slices above need a restack after the
-pass. Close the section once, outside that budget, with one line: run
+pass. In stack mode there is one block per PR. Close the section once per
+summary, after the last block and outside that budget, with one line: run
 `/plan-lifecycle:review-stack` once more, because `/simplify` changes
 code. The section is a pointer for the user. Do not run `/simplify`, edit
 code or commit for it, and post nothing to GitHub for it.
