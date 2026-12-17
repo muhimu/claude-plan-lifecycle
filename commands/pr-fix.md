@@ -479,7 +479,7 @@ only in a run that leaves no Actionable row unfixed: patches have stopped
 arriving, so this is the time to look at what they left. In a
 `/pr-fix-loop`, that is the round the loop calls clean. Step 1 already
 fetched the threads with a `Fixed in <sha>` reply, so you know which code
-fix commits touched and how many rounds touched each place. Read that code
+the fix commits touched and how many rounds touched each place. Read that code
 as it is now and look for:
 
 - logic the PR duplicates, in itself or against code that already existed
