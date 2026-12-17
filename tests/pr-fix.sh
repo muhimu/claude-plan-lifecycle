@@ -27,7 +27,8 @@ check "4c reads the head again after the last push" grep -qF '`headRefOid` read 
 check "4c resolves with resolveReviewThread" grep -qF 'resolveReviewThread(input:{threadId:$id})' "$cmd"
 
 # Step 4c: what stays open, and what a failed resolve does
-check "4c lists the threads that stay open" grep -qF 'Leave open a thread with a Pushback, Question, Stale or `No change` reply,' "$cmd"
+check "4c lists the threads that stay open" grep -qF 'Leave open a thread that has no such `Fixed in` reply and has a Pushback,' "$cmd"
+check "an earlier Fixed in reply goes straight to the resolve" grep -qF 'Do not bucket it or reply to it again' "$cmd"
 check "4c leaves human-reviewer threads to the user" grep -qF 'every thread of a human' "$cmd"
 check "4c keeps a failed resolve as a failed row" grep -qF 'If a resolve fails, keep its row as' "$cmd"
 

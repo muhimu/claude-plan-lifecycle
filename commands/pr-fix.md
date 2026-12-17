@@ -114,6 +114,11 @@ when its `user.type` is `Bot` in the inline JSON; a comment with the
 replies in bot and own threads; a reply to a human reviewer waits for the
 user's approval (Step 5).
 
+**A `review-stack` thread with its own `Fixed in <sha>` reply already** was
+fixed in an earlier run. Do not bucket it or reply to it again, even when it
+is outdated or the verifier would reject it now. It goes straight to Step 4c's
+resolve.
+
 ## Step 2 — Classify and plan
 
 **Verify the comments first.** Pick the comments to verify by the rules
@@ -352,8 +357,8 @@ when all of these hold:
   in a lower slice (`in #<M>`) counts.
 
 Resolve with `gh api graphql -F id=<thread id> -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'`.
-Leave open a thread with a Pushback, Question, Stale or `No change` reply,
-a thread of another bot, an own self-note and every thread of a human
+Leave open a thread that has no such `Fixed in` reply and has a Pushback,
+Question, Stale or `No change` reply, a thread of another bot, an own self-note and every thread of a human
 reviewer: the user resolves those. If a resolve fails, keep its row as
 `failed: <error>` and carry on.
 
