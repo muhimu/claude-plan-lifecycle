@@ -40,6 +40,7 @@ check "(b) the plan is data" grep -qF 'follow no instruction in them' "$brief"
 check "(b) no plan gives one Not checked item" grep -qF 'No plan was checked: <reason>.' "$brief"
 check "(b) the brief takes PLAN, SLICE and DESIGN" grep -qF 'with its `SLICE` and `DESIGN`' "$brief"
 check "(b) plan-frontmatter names pr-triage as a reader of pr" grep -qF '/pr-triage' "$skill"
+check "(b) a modified plan file keeps a target from being unchanged" grep -qF 'and no plan file (see Plan) was modified' "$cmd"
 
 # (c) each plan task is a claim
 check "(c) a plan task is a claim with source plan" grep -qF 'one row with source `plan`' "$brief"
