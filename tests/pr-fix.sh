@@ -10,7 +10,7 @@ readme="$root/README.md"
 fail=0
 # check DESC CMD... — run CMD; on failure print FAIL: DESC.
 check() { local d="$1"; shift; if ! "$@"; then echo "FAIL: $d"; fail=1; fi; }
-# paragraph — the Simplify before merge paragraph: from its bold lead to the next blank line after the list.
+# paragraph — the Simplify before merge paragraph: from its bold lead to the line that starts "Close the summary block".
 paragraph() { awk '/^\*\*Simplify before merge\.\*\*/ { on = 1 } on && /^Close the summary block/ { exit } on' "$cmd"; }
 
 para="$(paragraph)"
