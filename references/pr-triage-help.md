@@ -49,7 +49,7 @@ Triage: needs-changes · impact medium · risk high · decisions none
 
 ## For a human
 - **You see:** the decisions a person has to make, by area: api, database, security, architecture or other, each with the options and a recommendation.
-- **How to read it:** a decision is a choice that is expensive to undo, not every change in that area. One that ends `(no plan line or ruling covers it)` is a change in a Decisions area that the PR's plan and rulings do not mention.
+- **How to read it:** a decision is a choice that is expensive to undo, not every change in that area. One that ends `(no plan line or ruling covers it)` is a decision in a Decisions area that the PR's plan and rulings do not mention.
 - **Why:** the tool proves claims; it does not make these calls for you.
 
 ## Auto rulings

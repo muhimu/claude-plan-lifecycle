@@ -54,7 +54,8 @@ pr:
   is a YAML integer, so no quotes and no `#`. Leave empty (`pr:`, parses as null)
   until then. (`reap-plans` tolerates a stray quote or leading `#`, but the clean
   form is the bare number.) `/pr-triage` reads this field too. It finds the plan
-  of a PR by the PR's own number or by the number of its stack's tip.
+  of a PR by the PR's own number, or else by the first slice above it that a
+  plan names.
 
 ## Status ownership
 
