@@ -212,10 +212,11 @@ says, best with a mutation that makes the ruling's test fail. Check that each
 known gap is still real. Never argue with the choice of a `(user)` ruling. An
 `(auto)` or unlabelled ruling is one no human made: its choice may be
 questioned by a finding, and each one goes into the report's Auto rulings
-section with the result of this check. A ruling with no label is shown as
-`unlabelled` and treated as `(auto)`. One that sits in a Decisions area
-(by the profile; by default api, database, security, architecture)
-is also a decision in For a human.
+section with the result of this check. A ruling's label is the first token
+of its bullet. The `*Legend:*` line is not a ruling. A ruling with no label
+is shown as `unlabelled` and treated as `(auto)`. One that sits in a
+Decisions area (by the profile, except its `other` area; by default api,
+database, security, architecture) is also a decision in For a human.
 
 **h. Facts.** Numbers, counts, coverage, stack tables and bases in the
 description: compare them with what you measured or what GitHub shows.
@@ -451,9 +452,10 @@ Every revert and probe was undone. The worktree was clean at the end.
   `(carried from <PREV, 8 chars>)` after it, in place of any older carried
   mark. The Result still starts with its outcome word, and Totals count it
   by that word. Old For a human decisions, Checked lines and Not checked
-  items whose files the delta does not touch are carried as they were. Two
-  kinds are never carried, because this run writes them again: lines from
-  3i and 3j, and lines from the stack-top pass ("fixed above in #M",
+  items whose files the delta does not touch are carried as they were.
+  Three kinds are never carried, because this run writes them again: For a
+  human decisions that come from a ruling (step g), lines from 3i and 3j,
+  and lines from the stack-top pass ("fixed above in #M",
   "decision moves to #M", "not judged at the stack top", "could not run at
   the stack top"), which step 4 writes at the current `TOP`. `<d>`
   is the number of touched files, `<p>` the rows proved in this run.
