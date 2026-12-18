@@ -19,6 +19,8 @@ check "(a) a ruling bullet starts with its label" grep -qF -- '- (auto) <ruling>
 check "(a) a returned (user) mark moves to the front" [ "$(grep -cF -- 'moves to the front of the bullet, with no second copy' "$cmd")" -eq 2 ]
 
 # (b) a stack's read-back and de-duplication keep the label
+check "(a) only a (user) mark right after Ruling: moves" [ "$(grep -cF -- "right after the skill's \`Ruling:\` moves to the front" "$cmd")" -eq 2 ]
+check "(b) de-duplication ignores a mid-entry (user) mark" grep -qF 'and a `(user)`' "$cmd"
 check "(b) read-back keeps the label" grep -qF 'keeping each entry'"'"'s label as written' "$cmd"
 check "(b) de-duplication keeps the label" grep -qF 'labels stay as written' "$cmd"
 
