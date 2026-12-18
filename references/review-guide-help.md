@@ -49,7 +49,7 @@ Sections with nothing in them are left out. Before you read appears only when yo
 
 ## Route
 - **You see:** at most five numbered stops, ⚑ each, where the change departs from how the rest of the system works.
-- **How to read it:** each stop has Look for (what you will see there), Why (what is at stake), Precedent (how the repo does it elsewhere, in `new` mode), Rule (the doc line or base evidence it is read against) and Ask the author (a question to post as is). A stop on a doc the PR edits means the PR changes the rules it is read against.
+- **How to read it:** each stop has Look for (what you will see there), Why (what is at stake), Precedent (how the repo does it elsewhere, in `new` mode), Rule (the doc line or base evidence it is read against) and Ask the author (a question to post as is). Before a question goes on the page, the guide tries to answer it from the code, the repo's conventions, the dependency source at the pinned version and the linked PRs and issues. A question that it answered becomes a Ship line. A question that it answered in part asks only the open part. So Ask the author holds only the author's choices and what only a live system can show. A stop on a doc the PR edits means the guide could not show that the edit follows how the repo handles the same kind of edit and agrees with the code. A doc edit that follows the repo's practice is in Skip.
 - **Why:** every stop rests on a rule, never on taste. No stop is a good result.
 
 **Example**
@@ -86,13 +86,14 @@ Rejected:
 
 ## Ship or block
 - **You see:** what the PR defers or leaves unverified, and dependencies in other repos, each with a call and what decides it.
-- **How to read it:** Block: the PR fails at launch without it. Ship unless: it breaks something after merge, but there is time to fix it. After merge: only a live run can check it. Ship: a check confirmed it, so you need not.
+- **How to read it:** Block: the PR fails at launch without it. Ship unless: it breaks something after merge, but there is time to fix it. After merge: only a live run can check it. Ship: a check confirmed it, or the guide answered a question it would otherwise ask the author. The evidence is on the line, so you need not check it again.
 - **Why:** deferred work is a decision too; this makes it explicit.
 
 **Example**
 
 - **Block:** the job's role lacks the new grant (`deploy/role.yaml:12`) — the job fails at start without it.
 - **Ship:** "tests cover the timeout path" — `make test` ran it.
+- **Ship:** `config.Load` has no failure that heals with a retry — it only reads files and checks values (`example/lib@v1.4.0:config/load.go:31`).
 
 ## Who must act after merge
 - **You see:** people, repos or environments that must do something once this merges.

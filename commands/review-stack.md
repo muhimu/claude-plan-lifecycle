@@ -41,7 +41,9 @@ is `REVIEW_ARGS`; false → all of it is. `REVIEW_ARGS` is passed verbatim to
 every review (an effort level, `--max-findings <n>`). `--comment` is taken
 out of `REVIEW_ARGS` and sets `POST`: the reviews do not post, Step 3 does.
 `--nits` is taken out too and sets `NITS`: nits (findings the verifier gave
-the kind `nit`) are then listed and posted like any other finding. `--fix`
+the kind `nit`) are then listed and posted like any other finding. Under
+`NITS`, add `--include-nits` to `REVIEW_ARGS` if it is not there yet,
+because `/code-review` leaves out most nits without it. `--fix`
 stops the command: each review would apply its findings to the same
 checkout. Tell the user to post with `--comment` and fix with
 `/plan-lifecycle:pr-fix` instead.
