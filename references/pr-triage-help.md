@@ -2,7 +2,7 @@ This page proves what a PR claims by running it, so you can trust a PR you canno
 
 ## Reading order
 - **First:** the verdict tiles, then Findings.
-- **Then:** For a human, if it is there, and Not checked under Checked / Not checked.
+- **Then:** For a human and Auto rulings, if they are there, and Not checked under Checked / Not checked.
 - **Last:** the Claim ledger, when you want the evidence behind a verdict.
 
 ## The header
@@ -51,6 +51,11 @@ Triage: needs-changes · impact medium · risk high · decisions none
 - **You see:** the decisions a person has to make, by area: api, database, security, architecture or other, each with the options and a recommendation.
 - **How to read it:** a decision is a choice that is expensive to undo, not every change in that area.
 - **Why:** the tool proves claims; it does not make these calls for you.
+
+## Auto rulings
+- **You see:** the rulings in the PR description that no human made. Each shows `(auto)` or `unlabelled`, with what the check found. A `(user)` ruling is not listed.
+- **How to read it:** no human made these rulings, so none is settled. A finding may argue that a ruling's choice was wrong. A ruling in a decision area, such as api or security, is also under For a human. An `(auto)` ruling alone does not change the outcome. To accept one, the author edits it to `(user)` in the PR description.
+- **Why:** nobody chose it, so a human should confirm it.
 
 ## Owner check
 - **You see:** only after a run with `--quiz`: the questions you were asked about this PR, each marked Understood or Gap, with your answer in a line.

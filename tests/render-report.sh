@@ -264,6 +264,13 @@ if [ -x "$chrome" ]; then
     check "(q) Owner check Gap gets the amber pill" [ "$(grep -oF 'pill amber">Gap</span>' "$tmp/main" | wc -l | tr -d ' ')" = 1 ]
     check "(q) Owner check items are cards" grep -qF '<ol class="cards">' "$tmp/main"
 
+    printf '# x\n\n## For a human\n\n**api:** pick.\n\n## Auto rulings\n\n- unlabelled a ruling. Held.\n\n## Notes\n\nx\n' > "$tmp/q/triage/16.md"
+    "$root/bin/render-report" "$tmp/q/triage/16.md" >/dev/null
+    "$chrome" --headless=new --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$tmp/q/triage/16.html" > "$tmp/dom" 2>/dev/null
+    check "(q) an Auto rulings section gets an id" grep -qF '<h2 id="auto-rulings">' "$tmp/dom"
+    check "(q) the toc links to Auto rulings" grep -qF 'href="#auto-rulings"' "$tmp/dom"
+    check "(q) an Auto rulings bullet renders as a list item" grep -qE '<li[^>]*>(<p>)?unlabelled a ruling\. Held\.' "$tmp/dom"
+
     printf '# #13 x\n\n## Notes\n\na\n\n## Notes\n\nb\n\n## 🔒\n\nc\n\n## Page\n\nd\n\n## Md\n\ne\n' > "$tmp/review-guide/13.md"
     "$root/bin/render-report" "$tmp/review-guide/13.md" >/dev/null
     "$chrome" --headless=new --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$tmp/review-guide/13.html" > "$tmp/dom" 2>/dev/null

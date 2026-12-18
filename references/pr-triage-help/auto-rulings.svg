@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Two rulings: one labelled auto, marked for a look, and one labelled user, settled">
+  <rect x="16" y="24" width="208" height="36" rx="6" fill="var(--amber-soft)" stroke="var(--amber)"/>
+  <rect x="16" y="80" width="208" height="36" rx="6" fill="var(--surface)" stroke="var(--line)"/>
+  <path d="M196 42h16M204 34v16" stroke="var(--amber)" stroke-width="3"/>
+  <path d="M196 98l5 6 9-12" stroke="var(--green)" stroke-width="3"/>
+  <g stroke="none" fill="currentColor"><text x="28" y="46" font-weight="600" fill="var(--amber)">(auto) not settled</text><text x="28" y="102" fill="var(--muted)">(user) settled</text></g>
+</svg>

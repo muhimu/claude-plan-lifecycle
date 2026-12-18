@@ -209,7 +209,13 @@ example, it sets a variable explicitly, so it does not prove the default.
 
 **g. Rulings and known gaps.** Check that the code does what each ruling
 says, best with a mutation that makes the ruling's test fail. Check that each
-known gap is still real. Never argue with the ruling's choice.
+known gap is still real. Never argue with the choice of a `(user)` ruling. An
+`(auto)` or unlabelled ruling is one no human made: its choice may be
+questioned by a finding, and each one goes into the report's Auto rulings
+section with the result of this check. A ruling with no label is shown as
+`unlabelled` and treated as `(auto)`. One that sits in a Decisions area
+(by the profile; by default api, database, security, architecture)
+is also a decision in For a human.
 
 **h. Facts.** Numbers, counts, coverage, stack tables and bases in the
 description: compare them with what you measured or what GitHub shows.
@@ -311,12 +317,14 @@ Do not hunt for bugs beyond that. Grades:
 - **Should-fix**: a real problem you can argue for, short of breakage.
 
 Never raise again what is settled: a resolved review thread, an ADR
-decision, a ruling or a known gap the description records. A ruling becomes
-a finding only when the code does not do what the ruling says. A problem
-that is also at `B` is a Checked line ("pre-existing, also at the base"),
-not a finding. With a previous report, re-prove each of its findings at `H`: one that is
-fixed is a Checked line, and one that still stands is listed again under
-Findings. Treat its "fixed above in #M" Checked lines and "decision moves
+decision, a `(user)` ruling or a known gap the description records. A
+`(user)` ruling becomes a finding only when the code does not do what the
+ruling says. An `(auto)` or unlabelled ruling is not settled: a finding may
+question its choice, with a trigger and an effect like any other finding. A
+problem that is also at `B` is a Checked line ("pre-existing, also at the
+base"), not a finding. With a previous report, re-prove each of its findings
+at `H`: one that is fixed is a Checked line, and one that still stands is
+listed again under Findings. Treat its "fixed above in #M" Checked lines and "decision moves
 to #M" Not checked items the same way: re-prove each at `H`, then judge
 what stands at the current `TOP` below.
 
@@ -376,6 +384,9 @@ The outcome is the first that applies:
    decision is set.
 3. `ready` — nothing is left and no decision is set.
 
+An `(auto)` ruling alone changes no outcome, or no PR would ever be `ready`.
+It sets a decision only when it sits in a Decisions area.
+
 ### 6. Write the report
 
 Write it to the report path, about 80 lines at most:
@@ -414,6 +425,10 @@ Every revert and probe was undone. The worktree was clean at the end.
 
 **<area>:** <what to decide>. <the options>. <your recommendation>.
 
+## Auto rulings
+
+- <`(auto)` or `unlabelled`> <the ruling in a few words>. <the result of step g: held, or what failed>.
+
 ## Checked / Not checked
 
 **Checked:**
@@ -426,6 +441,12 @@ Every revert and probe was undone. The worktree was clean at the end.
 - No findings: write "None at must-fix or should-fix level." and one line
   on what is worth adding but does not block.
 - Leave out `## For a human` when no decision is set.
+- `## Auto rulings` has one bullet per `(auto)` or unlabelled ruling in the
+  description, each with its step g result. Leave it out when there are none.
+  A `(user)` ruling is not listed there.
+- With `PREV` set, rebuild `## Auto rulings` from the current PR description
+  every run. Never carry it. A finding that questioned a ruling now labelled
+  `(user)` becomes a Checked line, "accepted by the author".
 - With `PREV` set, a carried row keeps its old Result and adds
   `(carried from <PREV, 8 chars>)` after it, in place of any older carried
   mark. The Result still starts with its outcome word, and Totals count it
