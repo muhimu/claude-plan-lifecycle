@@ -269,6 +269,10 @@ if [ -x "$chrome" ]; then
     "$chrome" --headless=new --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$tmp/q/triage/16.html" > "$tmp/dom" 2>/dev/null
     check "(q) an Auto rulings section gets an id" grep -qF '<h2 id="auto-rulings">' "$tmp/dom"
     check "(q) the toc links to Auto rulings" grep -qF 'href="#auto-rulings"' "$tmp/dom"
+    { printf '# #17 x\n\n## Decisions\n\n'; grep -F '1. 🔒 ' "$root/references/review-guide-help.md"; } > "$tmp/review-guide/17.md"
+    "$root/bin/render-report" "$tmp/review-guide/17.md" >/dev/null
+    "$chrome" --headless=new --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$tmp/review-guide/17.html" > "$tmp/main" 2>/dev/null
+    check "(q) a labelled Decisions item from the help page is a card" grep -qF '<ol class="cards">' "$tmp/main"
     check "(q) an Auto rulings bullet renders as a list item" grep -qE '<li[^>]*>(<p>)?unlabelled a ruling\. Held\.' "$tmp/dom"
 
     printf '# #13 x\n\n## Notes\n\na\n\n## Notes\n\nb\n\n## 🔒\n\nc\n\n## Page\n\nd\n\n## Md\n\ne\n' > "$tmp/review-guide/13.md"
