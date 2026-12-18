@@ -438,9 +438,9 @@ Format (one block per PR in stack mode, bottom-up):
 
 ### Simplify before merge
 - <what looks removable>: <file:line>
-  → Rounds: <how many fix rounds touched it>   (stack mode: in slice #<M>; slices above need a restack)
-  → Run: /simplify <base>...<head> -- <path>
-- After the pass: run /plan-lifecycle:review-stack once more.
+  → Fix commits: <n>   (distinct fix commits that touched it; stack mode: in slice #<M>; slices above need a restack)
+  → Run: /simplify <paths as free-text focus>   (from a checkout of the branch that owns the code; stack mode: check out that slice first)
+- After the pass: run the tests, commit and push the /simplify changes (restack the slices above in stack mode), then run /plan-lifecycle:review-stack once more.
 ```
 
 To have an open entry fixed, name it in the guidance of the next `/pr-fix`.
@@ -478,31 +478,40 @@ When the repo has no `REVIEW.md`, the line says that it starts one.
 only in a run that planned no code fix: no Actionable, Self-note, Nit or
 inline Pre-existing row. A run that fixed something just pushed patches, so
 it is too early to look at what they left. In a
-`/pr-fix-loop`, that is the round the loop calls clean. Step 1 already
-fetched the threads with a `Fixed in <sha>` reply, so you know which code
-the fix commits touched and how many rounds touched each place. Read every
-thread in the inline JSON, resolved ones included, because earlier rounds'
-threads are often resolved. Read that code
-as it is now and look for:
+`/pr-fix-loop`, that is the round the loop calls clean. Find the patched code
+from the PR's commits since its first review: `git log` over the PR's
+range, the commits after the first review's `submitted_at`, plus this run's
+commits. This covers fixes for plain comments, review bodies, guidance rows
+and human replies still in draft. The `Fixed in <sha>` replies are a second
+signal. Read every thread in the inline JSON, resolved ones included,
+because earlier rounds' threads are often resolved. In stack mode, read the
+patched code at the head of the slice that owns it
+(`git show origin/<slice branch>:<path>`), so `file:line` matches that
+slice. Otherwise read it as it is now. Look for:
 
 - logic the PR duplicates, in itself or against code that already existed
 - an abstraction with one caller, or a layer that only passes through
 - options or error handling for a case nothing produces
 - the same condition or computation patched in at several places by
-  different rounds
+  different fix commits
 
 Say nothing unless you can name at least one of these with `file:line`.
 Generated code, migrations, vendored files and tests are not judged. Print
-at most three lines per PR: what looks removable and where, how many fix
-rounds touched it, and the `/simplify` command, for example
-`/simplify <base>...<head> -- <path>`. When several things qualify, name
-the one that fix rounds touched most, or fit them in the same three lines. In stack mode, name the slice that
-owns the code, and say that the slices above need a restack after the
-pass. In stack mode there is one block per PR. Close the section once per
-summary, after the last block and outside that budget, with one line: run
-`/plan-lifecycle:review-stack` once more, because `/simplify` changes
-code. The section is a pointer for the user. Do not run `/simplify`, edit
-code or commit for it, and post nothing to GitHub for it.
+at most three lines per PR: what looks removable and where, how many
+distinct fix commits touched it, and the `/simplify` command, for example
+`/simplify <paths as free-text focus>`. `/simplify` takes no range or path
+arguments, so the user runs it from a checkout of the branch that owns the
+code. When several things qualify, name the one that most fix commits
+touched, or fit them in the same three lines. In stack mode, name the slice
+that owns the code, say to check out that slice first, and say that the
+slices above need a restack after the pass. In stack mode there is one block
+per PR. Close the section once per summary, after the last block and outside
+that budget, with one line: run the tests, commit and push the `/simplify`
+changes (restack the slices above in stack mode), then run
+`/plan-lifecycle:review-stack` once more. Without the push, the review runs
+on the pushed pre-simplify code. The section is a pointer for the user. Do
+not run `/simplify`, edit code or commit for it, and post nothing to GitHub
+for it.
 
 Close the summary block with one line: re-triage with `/plan-lifecycle:pr-triage <N>` (the PR number, or the stack number in stack mode), which re-proves only what changed since the last report.
 
