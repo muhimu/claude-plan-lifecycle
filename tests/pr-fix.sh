@@ -15,10 +15,11 @@ paragraph() { awk '/^\*\*Simplify before merge\.\*\*/ { on = 1 } on && /^Close t
 
 para="$(paragraph)"
 para="${para//$'\n'/ }"
+looptxt="$(tr '\n' ' ' <"$loop" | tr -s ' ')"
 check "(a) the summary template has a Simplify before merge section" grep -qxF '### Simplify before merge' "$cmd"
 check "(a) a paragraph explains the section" [ -n "$para" ]
 check "(b) only on the user's own PR" grep -qF 'only on the user'"'"'s own PR' <<<"$para"
-check "(b) only when no Actionable row is left unfixed" grep -qF 'leaves no Actionable row unfixed' <<<"$para"
+check "(b) only in a run that planned no code fix" grep -qF 'planned no code fix: no Actionable, Self-note, Nit or inline Pre-existing row' <<<"$para"
 check "(c) silent unless one thing has a file:line" grep -qF 'Say nothing unless you can name at least one of these with `file:line`' <<<"$para"
 check "(c) at most three lines per PR" grep -qF 'at most three lines per PR' <<<"$para"
 check "(c) generated code, migrations, vendored files and tests are not judged" grep -qF 'Generated code, migrations, vendored files and tests are not judged' <<<"$para"
@@ -30,7 +31,8 @@ check "(d) pr-fix never runs /simplify" grep -qF 'Do not run `/simplify`' <<<"$p
 
 check "(e) the loop adds the section in the clean round only" grep -qF 'is for the round you call clean' "$loop"
 check "(e) the loop's final summary repeats it" grep -qF 'The final summary repeats it' "$loop"
-check "(e) held rows do not block the section" grep -qF 'Held rows do not block it' <<<"$(tr '\n' ' ' <"$loop")"
+check "(e) held rows do not block the section" grep -qF 'Held rows do not block it' <<<"$looptxt"
+check "(e) the cap case judges the section after round 3" grep -qF 'has no findings beyond nits, judge the `### Simplify before merge` section then' <<<"$looptxt"
 check "(e) a pointer never makes a round not clean" grep -qF 'A pointer is never a' "$loop"
 
 check "(f) diff-hygiene has rule 3, reuse before a new helper" grep -qE '^3\. \*\*Before a new helper, search for an existing one' "$hygiene"

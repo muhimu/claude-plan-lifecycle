@@ -82,7 +82,9 @@ Invoke the `loop` skill via the `Skill` tool now, with **no interval** (self-pac
     missing or stuck — report what you observed).
   After round 3's push, wait for its review once more, as between rounds.
   Verify the new feedback as pr-fix's Step 2 says, but do not fix it or
-  reply to it. When substantive findings are still open, do not only say
+  reply to it. When the review has no findings beyond nits, judge the
+  `### Simplify before merge` section then, as pr-fix describes, and put it
+  in the final summary. When substantive findings are still open, do not only say
   that the cap was hit. List the open findings. When they sit in one area
   or are one class of defect, say that the approach there may be the
   problem, and name the area.

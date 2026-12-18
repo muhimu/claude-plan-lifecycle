@@ -475,8 +475,9 @@ The issue draft and the `REVIEW.md` line are for the user to file or commit.
 When the repo has no `REVIEW.md`, the line says that it starts one.
 
 **Simplify before merge.** Add this section only on the user's own PR, and
-only in a run that leaves no Actionable row unfixed: patches have stopped
-arriving, so this is the time to look at what they left. In a
+only in a run that planned no code fix: no Actionable, Self-note, Nit or
+inline Pre-existing row. A run that fixed something just pushed patches, so
+it is too early to look at what they left. In a
 `/pr-fix-loop`, that is the round the loop calls clean. Step 1 already
 fetched the threads with a `Fixed in <sha>` reply, so you know which code
 the fix commits touched and how many rounds touched each place. Read every
