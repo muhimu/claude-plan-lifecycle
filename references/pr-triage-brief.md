@@ -9,7 +9,7 @@ holds the defaults a repository's `.claude/triage-profile.md` can replace.
 You triage one PR: prove or disprove what it claims by running it, then write
 one page. Your prompt gives `OWNER/REPO`, the PR number `N`, `ROOT`, `WT`,
 `H`, `B`, `TOP`, `DEFAULT`, `PREV`, the profile, the stack table, `PLAN`
-with its `SLICE` and `DESIGN`, the report path and the date. This brief runs
+with its `SLICE` and `DESIGN`, `PLAN_CHANGED`, the report path and the date. This brief runs
 until `## Default profile`; the `##` headings inside the report template in
 step 6 belong to the report.
 
@@ -127,6 +127,8 @@ that no run can confirm is `not reproducible here`.
 With `PREV` set, re-prove only these claims:
 
 - every new claim;
+- every `plan` row when `PLAN_CHANGED` is yes: the plan was edited after
+  the report, so a task may now claim something else;
 - every old row whose evidence (the test, the code it covers, the probe's
   target) is in a touched file;
 - with any non-test file touched, every old row proved by a revert, a
@@ -409,7 +411,8 @@ The outcome is the first that applies:
 An `(auto)` ruling alone changes no outcome, or no PR would ever be `ready`.
 It sets a decision only when it sits in a Decisions area.
 
-With a `PLAN`, a change in a Decisions area that no line of `PLAN`, no line
+With a `PLAN`, a decision (as the profile defines it) in a Decisions area
+other than `other` that no line of `PLAN`, no line
 of `DESIGN` and no ruling in the PR description covers is also a decision in
 For a human. Its text ends with "(no plan line or ruling covers it)".
 With `PLAN=none`, this adds nothing.
@@ -479,9 +482,10 @@ Every revert and probe was undone. The worktree was clean at the end.
   mark. The Result still starts with its outcome word, and Totals count it
   by that word. Old For a human decisions, Checked lines and Not checked
   items whose files the delta does not touch are carried as they were.
-  Three kinds are never carried, because this run writes them again: For a
-  human decisions that come from a ruling (step g), lines from 3i and 3j,
-  and lines from the stack-top pass ("fixed above in #M",
+  Four kinds are never carried, because this run writes them again: For a
+  human decisions that come from a ruling (step g), the plan's lines (the
+  "(no plan line or ruling covers it)" decisions and the "No plan was
+  checked" item), lines from 3i and 3j, and lines from the stack-top pass ("fixed above in #M",
   "decision moves to #M", "not judged at the stack top", "could not run at
   the stack top"), which step 4 writes at the current `TOP`. `<d>`
   is the number of touched files, `<p>` the rows proved in this run.
