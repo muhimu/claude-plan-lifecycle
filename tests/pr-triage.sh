@@ -20,6 +20,9 @@ check "(a) only a (user) ruling is settled" grep -qF 'a `(user)` ruling or a kno
 check "(a) Auto rulings is rebuilt every run, never carried" grep -qF 'rebuild `## Auto rulings` from the current PR description' "$brief"
 check "(a) an (auto) ruling alone changes no outcome" grep -qF 'ruling alone changes no outcome' "$brief"
 check "(a) one in a Decisions area is also a decision" grep -qF 'is also a decision in For a human' "$brief"
+check "(a) the label is the bullet's first token" grep -qF "A ruling's label is the first token" "$brief"
+check "(a) the other area does not count for a ruling" grep -qF 'except its `other` area' "$brief"
+check "(a) a ruling's For a human decision is never carried" grep -qF 'human decisions that come from a ruling (step g)' "$brief"
 check "(a) the old blanket rule is gone" not grep -qF "Never argue with the ruling's choice." "$brief"
 
 exit "$fail"
