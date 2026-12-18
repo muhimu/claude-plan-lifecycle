@@ -1,15 +1,16 @@
 # PR triage: slice brief
 
 `/plan-lifecycle:pr-triage` (`commands/pr-triage.md`) launches one agent per
-PR with this file. The agent follows `## Slice brief`; `## Default profile`
-holds the defaults a repository's `.claude/triage-profile.md` can replace.
+PR with this file. The agent follows `## Slice brief`. On a stack whose
+profile lists Mutation, one more agent follows `## Stack mutation brief`.
+`## Default profile` holds the defaults a repository's `.claude/triage-profile.md` can replace.
 
 ## Slice brief
 
 You triage one PR: prove or disprove what it claims by running it, then write
 one page. Your prompt gives `OWNER/REPO`, the PR number `N`, `ROOT`, `WT`,
 `H`, `B`, `TOP`, `DEFAULT`, `PREV`, the profile, the stack table, the
-report path and the date. This brief runs until `## Default profile`; the
+report path and the date. This brief runs until `## Stack mutation brief`; the
 `##` headings inside the report template in step 6 belong to the report.
 
 ### Rules
@@ -242,7 +243,9 @@ git -C "${WT:?}" status --porcelain             # must print nothing
 changes the code one small edit at a time and reports each mutant the tests
 still pass: a line the tests run but do not pin. Only when the profile's
 Mutation lists an entry (format and tool rules under `### Mutation` in the
-default profile).
+default profile). Skip this step when your prompt says
+`Mutation: stack`: one run at the stack top (`## Stack mutation brief`)
+covers every slice. Then write no 3j line.
 
 - **Which entries.** Each changed non-test file (per the profile's Test
   files) belongs to the deepest entry whose directory contains it. Run an
@@ -459,6 +462,80 @@ Every revert and probe was undone. The worktree was clean at the end.
 is running. Reply with one line: the report's first line, then
 `· <r> reproduced, <f> failed, <n> not reproducible here · <k> findings`.
 
+## Stack mutation brief
+
+You mutation-test a whole stack once, at its top, and pick the tests most
+worth adding. Your prompt gives `ROOT`, `WT` (a detached worktree at
+`TOP`), `TOP`, `SB` (where the stack leaves the default branch),
+`DEFAULT`, the profile, the stack table, the report path and the date.
+
+### Rules
+
+The Rules of the slice brief hold: your worktree only, with
+`WT=<WT> SB=<SB> TOP=<TOP>; cd "${WT:?}"` at the start of every call, install
+nothing outside `WT`, no GitHub writes, never run what Do not run lists,
+and leave no trace. The changed lines are those of
+`git -C "${WT:?}" diff -U0 "${SB:?}" "${TOP:?}"`.
+
+### 1. Run
+
+Run step 3j of the slice brief once, with `B=SB` and `H=TOP`: each Mutation
+entry that a changed file belongs to, its test command first, only
+survivors whose statement overlaps a changed line, and a restore after each
+entry. An equivalent mutant, or one in a category Accepted here lists, is
+not a test to add. Note the time the runs took.
+
+### 2. Find the owning slice
+
+For each survivor, `git -C "${WT:?}" blame -s -L <line>,<line> "${TOP:?}" -- <file>`
+gives the commit that wrote the line. Its slice is the lowest one in the
+stack table whose head contains that commit
+(`git -C "${WT:?}" merge-base --is-ancestor <commit> <head>`). That slice
+is where the test goes.
+
+### 3. Pick at most 10
+
+Group the survivors in one function into one item. Rank the items:
+
+1. A mutant that changes what a user or an operator gets: data lost or
+   kept, text leaked, a wrong state stored, a call made or skipped.
+2. A mutant on an error path or a boundary: a timeout, a retry, a limit.
+3. A mutant that changes only a log line or a metric.
+
+Keep the first 10. Count the rest in the first line of the report. For each
+item, read the mutated statement and name the smallest test that kills it:
+the input, and the result that differs under the mutant. Apply the mutant by
+hand and run the tests of its package if the survivor came from a timed-out
+or errored run.
+
+### 4. Write the report
+
+Write it to the report path, by the prose rules of step 6 of the slice
+brief:
+
+```markdown
+Mutation: <k> tests to add<, <r> more not listed> · <m> mutants on changed lines, <killed> killed, <lived> lived, <eq> equivalent
+
+Stack #<S>, top <TOP, 8 chars>, base <DEFAULT> at <SB, 8 chars>. Run <date>, <minutes> min.
+
+## Tests to add
+
+1. **#<N>: <what the test pins>.** `<file:line>`. Mutant: <the tool's type>, <the edit>. Test: <the input, and the expected result the mutant changes>.
+
+## Not worth a test
+
+- `<file:line>` <the edit>: <why it is equivalent, or the Accepted here category>.
+```
+
+Leave out a section with nothing in it. A test command that fails (after
+3a's flake rule) or a tool that cannot run is one line under
+`## Not run`, with the entry and the error.
+
+### 5. Finish
+
+`git -C "${WT:?}" status --porcelain` prints nothing, and no process you
+started is running. Reply with one line: the report's first line.
+
 ## Default profile
 
 A repository can commit `.claude/triage-profile.md` using these names as `##`
@@ -543,6 +620,11 @@ Both commands are required and run from `<dir>` (`.` for the repository
 root). They may use `$WT`, `$B` and `$H`; the mutation command limits itself
 to the changes against `$B` where the tool can. Entries may nest: each
 changed file belongs to the deepest one.
+
+On a stack, one run at the top covers every slice (`## Stack mutation
+brief`). Cap the time of each mutant's test run in the mutate command when
+the tool can: a mutant that turns a loop endless runs until its timeout, and
+a timeout scaled from a slow suite can be many minutes.
 
 ### Accepted here
 
