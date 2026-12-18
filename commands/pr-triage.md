@@ -135,14 +135,16 @@ In a stack the base is the slice below's branch; at the bottom, the default
 branch. A target whose worktree cannot be created is reported as failed;
 carry on with the others. Then `mkdir -p "$ROOT/local/triage"`.
 
-**Stack mutation.** `MUTATION` is set when `STACKED` and the profile's
-`## Mutation` lists at least one entry. Then mutation testing runs once, at
+**Stack mutation.** `MUTATION` is set when the target was a stack
+(`anchor_pr` is null) and the profile's `## Mutation` lists at least one
+entry. A run on one slice keeps step 3j in its slice agent. Then mutation testing runs once, at
 `TOP`, for the whole stack, and no slice agent runs it. One run at the top
 tests the code that ships, and it replaces a coverage run and a mutation run
-per slice. `SB` = `git merge-base origin/<DEFAULT> <TOP>`. Skip the run
-when `<ROOT>/local/triage/stack-<S>-mutation.md` exists, `FULL` is not set
-and its second line names the same `TOP` and `SB` (8 characters each):
-the report already describes this code. Otherwise:
+per slice. `SB` = `git merge-base origin/<DEFAULT> <TOP>`. `MUTATION_RUN` is set
+unless `<ROOT>/local/triage/stack-<S>-mutation.md` exists, `FULL` is not
+set, the report has no `## Not run` section, and its third line names the
+same `TOP` and `SB` (8 characters each): then the report already describes
+this code. With `MUTATION_RUN`:
 
 ```bash
 git worktree add --detach "$RUN/mutation" <TOP>
@@ -220,8 +222,8 @@ Date: <today, YYYY-MM-DD>
 ```
 
 With `MUTATION` set, add the line `Mutation: stack (skip step 3j)` to each
-slice prompt, and launch one more agent in the same message, also for a run
-on one slice:
+slice prompt. With `MUTATION_RUN` set, launch one more agent in the same
+message:
 
 ```
 Mutation-test stack #<S> of <OWNER/REPO> at its top.
@@ -307,9 +309,10 @@ Stack #<S>, <n> open PRs, #<bottom> → #<top>, top head <TOP, 8 chars>, base <D
   the slices it came from.
 - **Tests to add:** from `<ROOT>/local/triage/stack-<S>-mutation.md`, when it
   exists, from this run or an earlier one. Add `, earlier run at <its top, 8
-  chars>` to the copied first line when its top is not `TOP`. A stack
-  mutation agent that failed adds the line "Stack mutation failed: <its
-  reply>" here instead.
+  chars>` to the copied first line when its top is not `TOP`. Copy its
+  `## Not run` lines too, so a red suite at the top does not read as nothing
+  to add. A stack mutation agent that failed adds the line "Stack mutation
+  failed: <its reply>" here instead.
 - **Handed up:** the Handed-up deferrals results.
 - Write the prose by the rules in step 6 of the brief: one idea per
   sentence, no semicolons, no dash between clauses. Keep the ` — ` in a
@@ -323,7 +326,7 @@ Always, including after a failed agent:
 
 ```bash
 git worktree remove --force "$RUN/<N>"   # each target
-git worktree remove --force "$RUN/mutation"   # with MUTATION
+git worktree remove --force "$RUN/mutation"   # with MUTATION_RUN
 git worktree prune
 rm -rf "$RUN"
 ```

@@ -245,7 +245,9 @@ still pass: a line the tests run but do not pin. Only when the profile's
 Mutation lists an entry (format and tool rules under `### Mutation` in the
 default profile). Skip this step when your prompt says
 `Mutation: stack`: one run at the stack top (`## Stack mutation brief`)
-covers every slice. Then write no 3j line.
+covers every slice. Then write no 3j line. A finding of the previous report
+that came from 3j is not proved again: drop it, and add the Checked line
+"mutation findings moved to the Stack tab's Tests to add".
 
 - **Which entries.** Each changed non-test file (per the profile's Test
   files) belongs to the deepest entry whose directory contains it. Run an
@@ -487,11 +489,20 @@ not a test to add. Note the time the runs took.
 
 ### 2. Find the owning slice
 
-For each survivor, `git -C "${WT:?}" blame -s -L <line>,<line> "${TOP:?}" -- <file>`
-gives the commit that wrote the line. Its slice is the lowest one in the
+First check that every head in the stack table is an ancestor of `TOP`
+(`git -C "${WT:?}" merge-base --is-ancestor <head> "${TOP:?}"`). If one is
+not, the stack needs a restack: write "owner unknown, the stack needs a
+restack" in place of each item's PR number.
+
+For each survivor, blame the changed lines of its statement in the stack's
+range only:
+`git -C "${WT:?}" blame -s -w -M -L <first>,<last> "${SB:?}..${TOP:?}" -- <file>`.
+A line that starts with `^` is older than the stack: skip it. The newest of
+the other commits wrote the statement. Its slice is the lowest one in the
 stack table whose head contains that commit
 (`git -C "${WT:?}" merge-base --is-ancestor <commit> <head>`). That slice
-is where the test goes.
+is where the test goes. A commit that no open slice contains belongs to a
+merged slice: write "merged, not restacked" in place of the PR number.
 
 ### 3. Pick at most 10
 
@@ -514,7 +525,7 @@ Write it to the report path, by the prose rules of step 6 of the slice
 brief:
 
 ```markdown
-Mutation: <k> tests to add<, <r> more not listed> · <m> mutants on changed lines, <killed> killed, <lived> lived, <eq> equivalent
+Mutation: <k> tests to add<, <r> more not listed> · <m> mutants on changed lines, <killed> killed, <lived> lived, <eq> equivalent, <t> timed out, <nc> not covered
 
 Stack #<S>, top <TOP, 8 chars>, base <DEFAULT> at <SB, 8 chars>. Run <date>, <minutes> min.
 
