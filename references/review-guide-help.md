@@ -45,7 +45,7 @@ Sections with nothing in them are left out. Before you read appears only when yo
 
 **Example**
 
-1. 🔒 `(auto)` **Retries stay in the client.** If this is wrong, every caller has to add its own. Agree, or push back on: callers never need a different retry budget.
+1. 🔒 **Retries stay in the client.** `(auto)` If this is wrong, every caller has to add its own. Agree, or push back on: callers never need a different retry budget.
    - **Checked:** qualified. `client/retry.go:31` caps every call at 3 tries. But `jobs/export.go:58` already wraps the client in its own retry loop.
 
 ## Route
