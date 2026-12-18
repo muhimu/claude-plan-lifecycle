@@ -33,11 +33,11 @@ check "(d) the section closes with one review-stack line" grep -qF 'run `/plan-l
 check "(b) it reads resolved threads too" grep -qF 'resolved ones included' <<<"$para"
 check "(d) pr-fix never runs /simplify" grep -qF 'Do not run `/simplify`' <<<"$para"
 
-check "(e) the loop adds the section in the clean round only" grep -qF 'is for the round you call clean' "$loop"
-check "(e) the loop's final summary repeats it" grep -qF 'The final summary repeats it' "$loop"
+check "(e) the loop adds the section in the clean round only" grep -qF 'is for the round you call clean' <<<"$looptxt"
+check "(e) the loop's final summary repeats it" grep -qF 'The final summary repeats it' <<<"$looptxt"
 check "(e) held rows do not block the section" grep -qF 'Held rows do not block it' <<<"$looptxt"
 check "(e) the cap case judges the section after round 3" grep -qF 'has no findings beyond nits, judge the `### Simplify before merge` section then' <<<"$looptxt"
-check "(e) a pointer never makes a round not clean" grep -qF 'A pointer is never a' "$loop"
+check "(e) a pointer never makes a round not clean" grep -qF 'A pointer is never a finding' <<<"$looptxt"
 
 check "(f) diff-hygiene has rule 3, reuse before a new helper" grep -qE '^3\. \*\*Before a new helper, search for an existing one' "$hygiene"
 check "(f) README lists the reuse rule" grep -qF 'a new helper reuses an existing one' "$readme"
