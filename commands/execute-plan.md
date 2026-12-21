@@ -141,6 +141,12 @@ Print one line naming the choice. Then **invoke the chosen skill** via the `Skil
 >
 > When you stop to ask your human partner and they decide, ledger the decision as `Task <N>: Ruling: (user) <decision> — <the question it answered> — <cost if wrong>` (keep the literal `Ruling:` so your "Rulings I made" collection picks it up). If they leave the question open, your stop rules still apply: continue only if the run can proceed safely without the answer, and then ledger `Task <N>: observation: open question — <question>`; otherwise stay stopped.
 >
+> Ledger a `Ruling:` line only for a decision that changes behaviour, scope or a design that a reviewer sees, or for the deferral of a real parked finding. A note about how the run did its work is not a ruling:
+>
+> - Another tool did the same check, such as a different install of the same release: ledger nothing.
+> - A check could not run: `Task <N>: observation: <check> could not run — <why>`. When an implementer could not run a check, run it yourself before the final review. Ledger the line only when you cannot run it either. If your run of the check fails, the failure is a finding of the final review and enters its fix pass.
+> - Do not skip a check that can run. Run it, or stop and ask your human partner.
+>
 > ADRs live in the repo's ADR directory (e.g. `docs/adr/`, or wherever its CLAUDE.md says; no ADR directory → skip this paragraph). At setup, list its file titles once; read an ADR only when a ruling's subject matches a title. When a ruling — yours or theirs — changes what an ADR states:
 >
 > - **An ADR file this plan's diff creates or modifies:** amend it in the same task — through the implementer or a fix round, never in the controller session — so it merges matching the code, and end the ruling's ledger line with `— ADR-<NNNN> updated`.
@@ -203,6 +209,20 @@ It prints `file:line: text` for every added line, outside Markdown and the plans
 
 2. **Open draft PR.** Body is constructed from `ISSUE_REF`, `PLAN_TITLE`, `TEST_TAIL`, `LINT_TAIL`. When `ISSUE_REF` is non-empty, the FIRST line of the body is `Closes <ISSUE_REF>` (followed by a blank line) so the merge auto-closes the root issue. When empty, omit that line entirely — never emit a bare "Closes".
 
+   Filter `RULINGS` before you write the body. An entry stays in `## Rulings`
+   only when it changed behaviour, scope or a design that a reviewer sees. An
+   entry with an `ADR-NNNN updated` or `ADR impact: …` suffix stays, and so
+   does the deferral of a parked finding. The filter applies to a `(user)`
+   entry too, but a `(user)` entry that skips or narrows a check always
+   stays. Each other entry is a process note: a tool substitution, a check
+   that could not run, a note that work was done, the plan followed as
+   written, a cosmetic item left as it is, or a copy of what the Summary says.
+   "Cost if wrong: none" is a sign of a process note. Move a process note to
+   `FOLLOWUPS` as a `look` item when it leaves work or a risk for the author,
+   as a check that could not run does. When `FOLLOWUPS` already has an entry
+   for the same gap, merge the note into that entry. Drop the other process
+   notes.
+
    The PR title must be a strict Conventional-Commits title (`type(scope): description`). `PLAN_TITLE` usually isn't one ("Replica Drift Implementation Plan") — derive the title from the plan's dominant change type and scope (e.g. `feat(deployer): replica drift detection`); never pass a bare prose `PLAN_TITLE` as the title when the repo enforces semantic PR titles.
 
    ```bash
@@ -218,12 +238,12 @@ It prints `file:line: text` for every added line, outside Markdown and the plans
 
    ## Rulings
 
-   <one bullet per entry in RULINGS — what was decided, why, and what it
-   costs if wrong. These are decisions made during execution, by the
+   <one bullet per ruling that the filter above keeps — what was decided,
+   why, and what it costs if wrong. These are decisions made during execution, by the
    execution skill on the author's behalf or by the author when asked
    (mark those `(user)`); the PR is where they become reviewable. Keep a
    ruling's `ADR-NNNN updated` or `ADR impact: …` suffix. Omit the whole
-   section when RULINGS is empty.>
+   section when the filter keeps no ruling.>
 
    ## Follow-ups
 
@@ -489,8 +509,9 @@ is already done.
 
    ## Rulings
 
-   <one bullet per entry in RULINGS[N], as in Step 6; omit the section
-   when empty>
+   <one bullet per entry in RULINGS[N] that the Step 6 filter keeps, as in
+   Step 6. A process note that the filter moves joins FOLLOWUPS[N]. Omit
+   the section when the filter keeps no ruling>
 
    ## Follow-ups
 
