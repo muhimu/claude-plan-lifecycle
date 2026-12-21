@@ -135,6 +135,21 @@ In a stack the base is the slice below's branch; at the bottom, the default
 branch. A target whose worktree cannot be created is reported as failed;
 carry on with the others. Then `mkdir -p "$ROOT/local/triage"`.
 
+**Stack mutation.** `MUTATION` is set when the target was a stack
+(`anchor_pr` is null) and the profile's `## Mutation` lists at least one
+entry. A run on one slice keeps step 3j in its slice agent. Then mutation testing runs once, at
+`TOP`, for the whole stack, and no slice agent runs it. One run at the top
+tests the code that ships, and it replaces a coverage run and a mutation run
+per slice. `SB` = `git merge-base origin/<DEFAULT> <TOP>`. `MUTATION_RUN` is set
+unless `<ROOT>/local/triage/stack-<S>-mutation.md` exists, `FULL` is not
+set, the report has no `## Not run` section, and its third line names the
+same `TOP` and `SB` (8 characters each): then the report already describes
+this code. With `MUTATION_RUN`:
+
+```bash
+git worktree add --detach "$RUN/mutation" <TOP>
+```
+
 ## Previous report
 
 Per target, set `PREV`. A re-run after a fix then re-proves only what
@@ -206,6 +221,20 @@ Report: <ROOT>/local/triage/<N>.md
 Date: <today, YYYY-MM-DD>
 ```
 
+With `MUTATION` set, add the line `Mutation: stack (skip step 3j)` to each
+slice prompt. With `MUTATION_RUN` set, launch one more agent in the same
+message:
+
+```
+Mutation-test stack #<S> of <OWNER/REPO> at its top.
+Read ${CLAUDE_PLUGIN_ROOT}/references/pr-triage-brief.md and follow its "## Stack mutation brief".
+Profile: <PROFILE>
+ROOT=<ROOT>  WT=<RUN>/mutation  TOP=<TOP>  SB=<SB>  DEFAULT=<DEFAULT>
+Stack table: <the same table>
+Report: <ROOT>/local/triage/stack-<S>-mutation.md
+Date: <today, YYYY-MM-DD>
+```
+
 Each agent either returns its result at once or reports later with a task
 notification. Wait until every agent is done. Each replies with one line;
 an agent that fails, or leaves no report at its path, is reported as failed
@@ -252,6 +281,12 @@ Stack #<S>, <n> open PRs, #<bottom> → #<top>, top head <TOP, 8 chars>, base <D
 
 1. <a fact that holds on two or more slices: a CI gap, a flake, an environment Not checked item> (#<N>, #<M>). Next step: <the step, when it is Not checked>.
 
+## Tests to add
+
+<the stack mutation report's first line, after "Mutation: ">
+
+1. <each item of its Tests to add, as written there>
+
 ## Handed up
 
 - #<a> → #<b>: <the item> — <covered | not covered | #b has no report>
@@ -272,6 +307,12 @@ Stack #<S>, <n> open PRs, #<bottom> → #<top>, top head <TOP, 8 chars>, base <D
   naming both. A Finding stays on its slice's tab; an item here may point at it.
 - **Stack-wide:** the same fact in two or more reports, written once with
   the slices it came from.
+- **Tests to add:** from `<ROOT>/local/triage/stack-<S>-mutation.md`, when it
+  exists, from this run or an earlier one. Add `, earlier run at <its top, 8
+  chars>` to the copied first line when its top is not `TOP`. Copy its
+  `## Not run` lines too, so a red suite at the top does not read as nothing
+  to add. A stack mutation agent that failed adds the line "Stack mutation
+  failed: <its reply>" here instead.
 - **Handed up:** the Handed-up deferrals results.
 - Write the prose by the rules in step 6 of the brief: one idea per
   sentence, no semicolons, no dash between clauses. Keep the ` — ` in a
@@ -285,6 +326,7 @@ Always, including after a failed agent:
 
 ```bash
 git worktree remove --force "$RUN/<N>"   # each target
+git worktree remove --force "$RUN/mutation"   # with MUTATION_RUN
 git worktree prune
 rm -rf "$RUN"
 ```
