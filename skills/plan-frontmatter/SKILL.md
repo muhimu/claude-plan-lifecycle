@@ -53,7 +53,9 @@ pr:
 - **pr** — the PR number once a PR is opened, as a bare number (`pr: 2297`) — it
   is a YAML integer, so no quotes and no `#`. Leave empty (`pr:`, parses as null)
   until then. (`reap-plans` tolerates a stray quote or leading `#`, but the clean
-  form is the bare number.)
+  form is the bare number.) `/pr-triage` reads this field too. It finds the plan
+  of a PR by the PR's own number, or else by the first slice above it that a
+  plan names.
 
 ## Status ownership
 
