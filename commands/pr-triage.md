@@ -170,14 +170,10 @@ done; fi
 
 It prints nothing, and exits 0, when no plan names any of the numbers.
 
-When the plans dir is tracked (`git -C "$PLANS_DIR" ls-files -- .` prints
-a file; a `local/` symlink to an ignored dir prints nothing), the stamped
-plan is committed, not in `ROOT`'s working tree. `/execute-plan` commits
-the stamp on the last slice's branch, so a lower slice's head does not
-have it. Run the same loop on the files at `TOP` instead: list them with
-`git ls-tree --name-only <TOP> -- <plans dir>/` and read each with
-`git show <TOP>:<path>`. `PLAN` and `DESIGN` then name
-`<TOP>:<path>`, and the agent reads them with `git show`.
+A plans dir tracked in git is not supported: when
+`git -C "$PLANS_DIR" ls-files -- .` prints a file, run no loop and give
+`PLAN=none (plans dir is tracked; not supported)`. A `local/` symlink to an
+ignored dir prints nothing.
 
 The first `M` that names a file decides:
 
@@ -228,12 +224,10 @@ changed. First match wins:
   report was written: the PR body was not edited, no review-thread comment
   was added, and neither `PLAN` nor `DESIGN` (Plan, above) was modified.
   Compare with the report file's modification time (ISO times compare as
-  strings). A plan read at `TOP` is not a file on disk: its time is that of
-  its last commit at `TOP` (the second line):
+  strings):
 
   ```bash
   date -u -r <ROOT>/local/triage/<N>.md +%Y-%m-%dT%H:%M:%SZ
-  TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd <TOP> -- <path>
   gh api graphql -F o=<owner> -F r=<repo> -F n=<N> -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){lastEditedAt reviewThreads(last:100){nodes{comments(last:1){nodes{createdAt}}}}}}}'
   ```
 
@@ -272,7 +266,7 @@ Profile: <PROFILE>
 ROOT=<ROOT>  WT=<RUN>/<N>  H=<headRefOid>  B=<B>  TOP=<TOP>  DEFAULT=<DEFAULT>
 PREV=<old head sha | none (<reason>)>
 Stack table: <number, state, head sha, title per PR, one per line — or "not stacked">
-PLAN=<plan path | <TOP>:<path>, read with git show | none (<reason>)>  SLICE=<its `## PR <K-D>:` heading | whole plan | none>  DESIGN=<design path | none>  PLAN_CHANGED=<yes | no>
+PLAN=<plan path | none (<reason>)>  SLICE=<its `## PR <K-D>:` heading | whole plan | none>  DESIGN=<design path | none>  PLAN_CHANGED=<yes | no>
 Report: <ROOT>/local/triage/<N>.md
 Date: <today, YYYY-MM-DD>
 ```
