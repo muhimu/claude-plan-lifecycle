@@ -36,6 +36,9 @@ check "(b) a tracked plans dir is read at the stack top" grep -qF 'git show <TOP
 check "(b) Plan comes before Previous report" awk '/^## Plan$/{a=NR} /^## Previous report$/{b=NR} END{exit !(a && b && a<b)}' "$cmd"
 check "(b) the design file is not the plan" grep -qF '[ "${f%-design.md}" = "$f" ] || continue' "$cmd"
 check "(b) the slice counts back from the plan's last PR" grep -qF '`## PR <K-D>:`' "$cmd"
+check "(b) D counts the slices up to M" grep -qF '`M` in `SLICES` (0 when `M` is `<N>`). `SLICE` is the heading' "$cmd"
+check "(b) the plan's slice rule counts back" grep -qF '`## PR <K-D>:`. A plan with no `## PR N:` headings is one PR' "$cmd"
+check "(b) a PR the plan has no slice for gets no plan" grep -qF '`PLAN=none (no slice for this PR in <plan>)`. `DESIGN` is the file in' "$cmd"
 check "(b) a whole plan only when it names this PR" grep -qF 'with no headings when `M` is not `<N>`' "$cmd"
 check "(b) a plan with no slice headings is the whole plan" grep -qF 'whole plan' "$cmd"
 check "(b) no plan found is normal" grep -qF 'PLAN=none (no plan found)' "$cmd"
@@ -45,6 +48,9 @@ check "(b) no plan gives one Not checked item" grep -qF 'No plan was checked: <r
 check "(b) the brief takes PLAN, SLICE and DESIGN" grep -qF 'with its `SLICE` and `DESIGN`' "$brief"
 check "(b) plan-frontmatter names pr-triage as a reader of pr" grep -qF '/pr-triage' "$skill"
 check "(b) a modified plan file keeps a target from being unchanged" grep -qF 'neither `PLAN` nor `DESIGN` (Plan, above) was modified' "$cmd"
+check "(b) a plan edit at the same head sets PLAN_CHANGED" grep -qF '`PLAN` or `DESIGN` was modified after it (compare its modification time' "$cmd"
+check "(b) a plan read at TOP is timed by its last commit there" grep -qF 'format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd <TOP> -- <path>' "$cmd"
+check "(b) the dispatch PLAN can be read with git show" grep -qF '<TOP>:<path>, read with git show' "$cmd"
 check "(b) a plan edit with new commits sets PLAN_CHANGED too" grep -qF 'Set `PLAN_CHANGED=yes` here too' "$cmd"
 check "(b) the dispatch SLICE is the counted-back heading" grep -qF 'SLICE=<its `## PR <K-D>:` heading | whole plan | none>' "$cmd"
 check "(b) the dispatch prompt carries PLAN_CHANGED" grep -qF 'PLAN_CHANGED=<yes | no>' "$cmd"
@@ -75,6 +81,7 @@ printf -- '---\nslug: a\npr: 11\n---\n# A\n' > "$fx/a-plan.md"
 printf -- '---\nslug: b\npr: 10\n---\n# B\n' > "$fx/b-design.md"
 printf -- '---\nslug: b\npr: 10\n---\n# B\n' > "$fx/b-plan.md"
 printf -- '---\nslug: c\npr:\n---\npr: 5\n' > "$fx/c-plan.md"
+printf -- '# D\npr: 7\n---\n' > "$fx/d-plan.md"
 # lookup NUMS — run the loop with these numbers under /bin/bash
 lookup() { PLANS_DIR="$fx" /bin/bash -c "${loop//<N> <each slice number above N>/$1}"; }
 check "(e) the loop is found in the command" [ -n "$loop" ]
@@ -82,6 +89,7 @@ check "(e) this PR's own plan wins, the design file is skipped" [ "$(lookup '10 
 $fx/b-plan.md" ]
 check "(e) a slice above is tried when this PR names no plan" [ "$(lookup '9 11')" = "11
 $fx/a-plan.md" ]
+check "(e) a file with no frontmatter never matches" [ -z "$(lookup '7')" ]
 check "(e) a body line never matches, and no match exits 0" [ "$(lookup '5'; echo "rc=$?")" = "rc=0" ]
 
 exit "$fail"
