@@ -504,9 +504,10 @@ The chance it breaks after merge.
 - low: small or mechanical, CI runs the touched code, and every claim
   about behaviour reproduced.
 - medium: a real logic change, tested, and CI covers it partly.
-- high: the touched code runs only on paths under CI never runs, a claim
-  about behaviour failed, key claims are not reproducible here, or a large
-  diff has few tests.
+- high: the touched code runs only on paths under CI never runs, key
+  claims are not reproducible here, or a large diff has few tests. A failed
+  claim is a finding and sets the outcome. It does not raise the risk to high
+  on its own.
 
 A stale number or a wrong sentence in a comment or the description does
 not raise the risk. It is a finding only when a reviewer would rely on it

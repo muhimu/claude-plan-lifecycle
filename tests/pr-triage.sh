@@ -23,6 +23,8 @@ check "(a) one in a Decisions area is also a decision" grep -qF 'is also a decis
 check "(a) the label is the bullet's first token" grep -qF "A ruling's label is the first token" "$brief"
 check "(a) the other area does not count for a ruling" grep -qF 'except its `other` area' "$brief"
 check "(a) a ruling's For a human decision is never carried" grep -qF 'human decisions that come from a ruling (step g)' "$brief"
+check "(r) a failed claim alone does not make risk high" grep -qF 'It does not raise the risk to high' "$brief"
+check "(r) the high bullet no longer lists a failed claim" not grep -qF 'behaviour failed, key claims' "$brief"
 check "(a) the old blanket rule is gone" not grep -qF "Never argue with the ruling's choice." "$brief"
 
 exit "$fail"
