@@ -147,7 +147,9 @@ PLANS_DIR="${PLANS_DIR:-$(git config --get plans.dir 2>/dev/null || echo local/p
 PLANS_DIR="$(realpath "$PLANS_DIR" 2>/dev/null)"
 ```
 
-When `PLANS_DIR` is not a directory, there is no plan to find.
+When `PLANS_DIR` is not a directory, there is no plan to find. Run this
+block, the tracked check and the loop below in one shell call: a variable
+does not survive between calls, and `${PLANS_DIR:?}` stops an empty one.
 
 `/execute-plan` stamps a plan with the number of its last PR. So try the
 numbers from this PR up: first `<N>`, then each slice above it in
@@ -158,8 +160,8 @@ only the frontmatter: the first line must be `---`, and the block ends at
 the next `---`, so a body line cannot match:
 
 ```bash
-if [ -d "$PLANS_DIR" ]; then for M in <N> <each slice number above N>; do
-  found=$(for f in "$PLANS_DIR"/*.md; do
+if [ -d "${PLANS_DIR:?}" ]; then for M in <N> <each slice number above N>; do
+  found=$(for f in "${PLANS_DIR:?}"/*.md; do
     [ "${f%-design.md}" = "$f" ] || continue
     [ "$(head -n 1 "$f")" = '---' ] || continue
     if sed -n '2,/^---$/p' "$f" | grep -qx "pr: $M"; then echo "$f"; fi
@@ -171,7 +173,7 @@ done; fi
 It prints nothing, and exits 0, when no plan names any of the numbers.
 
 A plans dir tracked in git is not supported: when
-`git -C "$PLANS_DIR" ls-files -- .` prints a file, run no loop and give
+`git -C "${PLANS_DIR:?}" ls-files -- .` prints a file, run no loop and give
 `PLAN=none (plans dir is tracked; not supported)`. A `local/` symlink to an
 ignored dir prints nothing.
 

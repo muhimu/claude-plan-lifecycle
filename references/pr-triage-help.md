@@ -71,6 +71,6 @@ Triage: needs-changes · impact medium · risk high · decisions none
    - Read: `queue/worker.go:88`. The send can block on a slow listener.
 
 ## Checked / Not checked
-- **You see:** Checked lists what was verified and produced no finding, such as earlier review threads, problems that are also on the base, and findings fixed higher in a stack. Not checked lists what could not be proven here, each with the next step to prove it. A PR with no plan found gets one line there. This is normal for a colleague's PR, because plans are local.
+- **You see:** Checked lists what was verified and produced no finding, such as earlier review threads, problems that are also on the base, and findings fixed higher in a stack. Not checked lists what could not be proven here, each with the next step to prove it. A PR with no plan found gets one line there. This is normal for a colleague's PR, because plans are local. A plans dir tracked in git is not supported, and gives that line too.
 - **How to read it:** Not checked is as important as the findings: it is what nobody has proven yet.
 - **Why:** you see exactly where the evidence stops.

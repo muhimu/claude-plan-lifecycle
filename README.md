@@ -103,6 +103,8 @@ To keep plans committed to git, point the convention at a tracked directory:
 git config plans.dir docs/plans
 ```
 
+`/pr-triage` does not check a PR against plans in a tracked directory.
+
 Then declare it in the repo's CLAUDE.md, so new plans are written there too (see the
 snippet below), and commit what stamping and reaping change. Everything else works the
 same: frontmatter, stamping, and reaping into `<plans-dir>/done/`.

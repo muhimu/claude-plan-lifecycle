@@ -90,6 +90,7 @@ $fx/b-plan.md" ]
 check "(e) a slice above is tried when this PR names no plan" [ "$(lookup '9 11')" = "11
 $fx/a-plan.md" ]
 check "(e) a file with no frontmatter never matches" [ -z "$(lookup '7')" ]
+check "(e) an empty PLANS_DIR stops the loop" not env PLANS_DIR= /bin/bash -c "${loop//<N> <each slice number above N>/7}" 2>/dev/null
 check "(e) a body line never matches, and no match exits 0" [ "$(lookup '5'; echo "rc=$?")" = "rc=0" ]
 
 exit "$fail"
