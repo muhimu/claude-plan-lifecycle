@@ -238,12 +238,14 @@ It prints `file:line: text` for every added line, outside Markdown and the plans
 
    ## Rulings
 
-   <one bullet per ruling that the filter above keeps — what was decided,
-   why, and what it costs if wrong. These are decisions made during execution, by the
-   execution skill on the author's behalf or by the author when asked
-   (mark those `(user)`); the PR is where they become reviewable. Keep a
-   ruling's `ADR-NNNN updated` or `ADR impact: …` suffix. Omit the whole
-   section when the filter keeps no ruling.>
+   <first the legend line, exactly: *Legend:* `(auto)` = the executor decided it without asking; `(user)` = the author decided it when asked. To accept an `(auto)` ruling, edit it to `(user)`.
+   Then one bullet per ruling that the filter above keeps, `- (auto) <ruling>`
+   or `- (user) <ruling>` — what was decided, why, and what it costs if
+   wrong. These are decisions made during execution, by the execution skill
+   on the author's behalf or by the author when asked; the PR is where they
+   become reviewable. The label is yours to set: an entry the execution skill returns marked `(user)` keeps `(user)`; every other entry gets `(auto)`. A `(user)` mark right after the skill's `Ruling:` moves to the front of the bullet, with no second copy. A `(user)` anywhere else in the entry is part of the ruling's text. Keep a ruling's
+   `ADR-NNNN updated` or `ADR impact: …` suffix. Omit the whole section
+   (legend too) when the filter keeps no ruling.>
 
    ## Follow-ups
 
@@ -416,7 +418,8 @@ For each slice N = 1..M in order, the slice is **already done** iff both:
   record its number as `PR_NUM[N]`.
 
 For each done slice, read `RULINGS[N]` and `FOLLOWUPS[N]` back from its PR
-body's `## Rulings` and `## Follow-ups` sections (empty when absent; an entry's
+body's `## Rulings` and `## Follow-ups` sections (empty when absent; skip the
+legend line, keeping each entry's label as written; an entry's
 bold group label gives its group), so S3's
 de-duplication and S5's follow-ups step see every slice, not only this run's.
 
@@ -470,7 +473,10 @@ is already done.
    wherever it appears; the subtraction below is a backstop. Set
    `RULINGS[N]` = the kept rulings, tags removed, minus every entry
    already in `RULINGS[1..N-1]`, and `FOLLOWUPS[N]` = the kept follow-ups, tags
-   removed, minus every entry already in `FOLLOWUPS[1..N-1]`. `ADR_IMPACTS` for S5 is the
+   removed, minus every entry already in `FOLLOWUPS[1..N-1]`. Compare entries
+   without their label: drop a leading `(auto)` or `(user)`, and a `(user)`
+   right after `Ruling:`. Here labels stay as written: the skill's
+   entries get theirs when the body is built, below. `ADR_IMPACTS` for S5 is the
    `ADR impact` entries of `RULINGS[1..M]`.
 3. **Verify** — identical to Step 4 (`$TEST_CMD`, `$LINT_CMD`, halt-on-red),
    capturing `TEST_TAIL[N]` / `LINT_TAIL[N]`. On red, stop: "Slice <N>
@@ -509,9 +515,9 @@ is already done.
 
    ## Rulings
 
-   <one bullet per entry in RULINGS[N] that the Step 6 filter keeps, as in
-   Step 6. A process note that the filter moves joins FOLLOWUPS[N]. Omit
-   the section when the filter keeps no ruling>
+   <first the legend line, exactly: *Legend:* `(auto)` = the executor decided it without asking; `(user)` = the author decided it when asked. To accept an `(auto)` ruling, edit it to `(user)`.
+   Then one bullet per entry in RULINGS[N] that the Step 6 filter keeps, as in Step 6: an entry the execution skill returns marked `(user)` keeps `(user)`; every other entry gets `(auto)`. A `(user)` mark right after the skill's `Ruling:` moves to the front of the bullet, with no second copy. A `(user)` anywhere else in the entry is part of the ruling's text. A process note that the filter moves joins FOLLOWUPS[N]. Omit the
+   section (legend too) when the filter keeps no ruling>
 
    ## Follow-ups
 
